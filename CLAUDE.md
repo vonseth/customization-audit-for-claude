@@ -9,7 +9,8 @@ The rest is for developing the plugin. The rules of an audit are in `skills/audi
 ## Structure
 
 - `.claude-plugin/`, `skills/`: the plugin. `tools/`: scripts. `docs/`: guides. `assets/`, `audit-overview.html`: page template, its data blocks stay empty here.
-- User data lies in `~/.claude/customization-audit/`, never in this repository.
+- User data lies in `~/.claude/customization-audit/` (`audit-data.json`, from which the page is built), never in this repository.
+- Tools read and write the data only through `load_blocks`/`save_blocks` of `tools/sample_data.py`: `audit-data.json` if it is there, else the blocks in the page (older copies). Only `setup_data.py` creates the file. The empty blocks stay in the template: the updater of older copies fills them.
 - Page: data model in `tools/build_overview.py`, design in `DESIGN.md`, texts in English and German.
 
 ## Rules

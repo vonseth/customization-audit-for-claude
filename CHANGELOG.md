@@ -2,6 +2,27 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2.1.0 – 2026-12-24
+
+Your audit data is now in a file of its own, `audit-data.json`, next to the overview page. The page is only built from it. Until now the data was inside the page.
+
+**You need to do nothing:** the next `/customization-audit:audit` (or `audit-decide`) moves the data out of your page, after a backup of the page (reason `before-setup`).
+
+**Going back to 2.0.0:** its tools do not know the new file and show an empty page. Import the file once with the tools of 2.0.0: `python3 -I tools/import_data.py "<data folder>/audit-data.json" --replace "<data folder>/audit-overview.html"`. Or take the page from the backup `before-setup`; it has the state from the day of the move. When you update again, `setup_data.py` stops if the page and `audit-data.json` hold different data by then, and says how to choose.
+
+### Changed
+
+- All tools read and write `audit-data.json` if it exists, otherwise the data blocks in the page as before. Only `setup_data.py` creates the file. The format of the data stays the same (schema version 2).
+- `setup_data.py` builds a missing or damaged page again from `audit-data.json`. It stops without changing anything if the page and the file hold different data.
+- `setup_data.py --from` also checks `audit-data.json` for data of yours, and refuses a data folder of the plugin as the source.
+- `import_data.py --export` refuses to write to a file named `audit-data.json`.
+- `audit-status` reads the new file and says so if the page still holds data of its own.
+- Private artifact: the page no longer contains the data blocks; it still shows all your data.
+
+### Fixed
+
+- Sample data: the usage is now also shown in German ("4 Aufrufe" instead of "4 calls").
+
 ## 2.0.0 – 2026-12-24
 
 The project is now only a plugin. Copies of the project folder ("ZIP copies") are no longer updated.

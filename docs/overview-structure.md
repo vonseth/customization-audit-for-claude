@@ -1,6 +1,6 @@
 # Structure of the overview page
 
-`audit-overview.html` is one self-contained file: the stylesheet and the fonts are embedded (as data URLs), there is no external resource, and the page is complete without JavaScript. The authoritative description of the data model is the docstring at the top of `tools/build_overview.py`; this page summarizes it and does not replace it. The commands below are written for a ZIP copy; with the plugin the page lies in `~/.claude/customization-audit/` and its absolute path is passed to every tool.
+`audit-overview.html` is one self-contained file: the stylesheet and the fonts are embedded (as data URLs), there is no external resource, and the page is complete without JavaScript. The authoritative description of the data model is the docstring at the top of `tools/build_overview.py`; this page summarizes it and does not replace it. The commands below are shortened; the page and its data lie in `~/.claude/customization-audit/`, and the absolute path of the page is passed to every tool.
 
 ## Sections, top to bottom
 
@@ -14,7 +14,7 @@
 8. **Customizations:** legend, search, sort and filters, a "Jump to:" row of links to the groups, then the list in eight groups.
 9. **Documentation, Glossary, Usage:** three collapsible sections, maintained by hand.
 10. **Footer** (note on the usage column, author, support link, license, "Not affiliated with Anthropic").
-11. **Data blocks** and the script.
+11. **Data blocks** (empty; the data is in `audit-data.json`) and the script.
 
 ### Key figures (six cards)
 
@@ -48,7 +48,11 @@ Each entry is a collapsible row: name, status tag, tokens, purpose in the closed
 
 ## Data blocks
 
-At the end of the page, as `<script type="application/json" id="data-...">`. Unknown keys are errors; `*` means required. Full key lists are in the docstring of `tools/build_overview.py`.
+Your data is in `audit-data.json` next to the page: one JSON object with one key per block. The key is the name in the table without `data-` (`data-meta` is `meta`). The page is built from it and holds no data blocks with content.
+
+The tools read and write that file if it exists. If it does not, they use the blocks at the end of the page, `<script type="application/json" id="data-...">`: this is how copies from before 2.0.0 and version 2.0.0 stored the data. `tools/setup_data.py` creates the file and moves such data into it; no other tool creates it. The empty blocks stay in the page template because the updater of older copies writes into them.
+
+Unknown keys are errors; `*` means required. Full key lists are in the docstring of `tools/build_overview.py`.
 
 | Block | Type | Holds |
 |---|---|---|
@@ -65,7 +69,7 @@ At the end of the page, as `<script type="application/json" id="data-...">`. Unk
 
 Rules worth knowing:
 
-- `data-tokens.mcp` is optional; the block `data-history` must exist (an empty list is fine). A page from before version 1.3.0 lacks it: add `<script type="application/json" id="data-history">[]</script>` before the build, or move your data with the import.
+- `data-tokens.mcp` is optional; `data-history` may be missing in `audit-data.json` (it then counts as empty); every other block must be there.
 - Subtotals per group are counts only. Token totals appear only as measured values in the tokens section, never as a sum of per-row estimates.
 - Overlaps: exactly one member per topic has the role `core`; a member must be an installed customization; `replaceable_by` only for the role `replaceable`; each customization counts in one topic only; `responsible` up to 140 characters, `reason` up to 90.
 - The purpose and reason columns hold at most 90 characters (per language).
@@ -76,7 +80,7 @@ Rules worth knowing:
 `tools/build_overview.py` replaces only the content between the markers `<!-- AUTO:NAME:START -->` and `<!-- AUTO:NAME:END -->` for these names: VERSION (the installed version from the file `VERSION`, shown after the title; optional, pages from before 1.4.3 have no such marker), SAMPLE, ASOF, KPIS, OPEN-ITEMS, TOKENS, CLEANUP (optional, pages from before 1.7.0 have no such section), OVERLAPS, LIST, STYLE. The history timeline and the MCP line are part of the TOKENS region. Everything else is left byte for byte as it is:
 
 - **Generated:** sample notice, "As of" date, key figures, open items, tokens card, overlaps section, the list with all groups, and the embedded style (from `assets/style.css` and `assets/fonts/`).
-- **Hand-edited:** the data blocks (your data), the documentation table, the glossary, the usage section and the footer text. **In the data folder of the plugin only the data blocks are changed:** `tools/setup_data.py` puts them into the page template of the installed version at every call and replaces everything else (with a backup). If the result does not build or fails a check, it changes nothing and prints the reason; correct the data blocks then.
+- **Fixed in the template of this repository:** the documentation table, the glossary, the usage section and the footer text. **In the data folder of the plugin only `audit-data.json` is changed by hand:** `tools/setup_data.py` builds the page from it with the template of the installed version at every call and replaces the page if it differs (with a backup). If the result does not build or fails a check, it changes nothing and prints the reason; correct `audit-data.json` then.
 
 The build runs on any error with "ERROR: ..." and exit code 1 and leaves the file unchanged. It writes only when something changes and prints "unchanged" otherwise.
 
@@ -84,7 +88,7 @@ To change the look, edit `assets/style.css` (the source), then build. `build_ove
 
 ## Rebuild and check
 
-After every change to a data block:
+After every change to `audit-data.json`:
 
 ```text
 python3 -I tools/build_overview.py
@@ -110,20 +114,20 @@ Options:
 - `--strict`: warnings about missing files or fonts become failures.
 - `--inventory <file.tsv>`: also compares the page with the inventory written by `tools/inventory.py` (a customization in the inventory but not on the page is a failure; the reverse is a warning).
 
-## Tools that write data blocks
+## Tools that write the data
 
-Besides the build, sample and import tools, three scripts write data blocks and rebuild the page (the page is restored if the build fails): `python3 -I tools/decide.py <name> keep|remove|disable --reason <text>` changes the row of one entry, `data-meta.as_of` and, for a removal, the overlap topic (and also writes the report and the decision table), `python3 -I tools/history.py snapshot` appends to `data-history`, and `python3 -I tools/mcp_cost.py <file> --write` sets `data-tokens.mcp` and `context_tokens` in `data-mcp`. `tools/diff_inventory.py` and `tools/check_versions.py` only read.
+Besides the sample and import tools, three scripts write the data and rebuild the page (data and page are restored if the build fails): `python3 -I tools/decide.py <name> keep|remove|disable --reason <text>` changes the row of one entry, `data-meta.as_of` and, for a removal, the overlap topic (and also writes the report and the decision table), `python3 -I tools/history.py snapshot` appends to `data-history`, and `python3 -I tools/mcp_cost.py <file> --write` sets `data-tokens.mcp` and `context_tokens` in `data-mcp`. `tools/diff_inventory.py` and `tools/check_versions.py` only read.
 
 ## Moving existing data in
 
 ```text
-python3 -I tools/import_data.py --export <file.json> [page]      # write the data blocks of the page to a JSON file
-python3 -I tools/import_data.py <file.json> [--replace] [page]   # import such a file into a page and rebuild
+python3 -I tools/import_data.py --export <file.json> [page]      # write the data to a JSON file
+python3 -I tools/import_data.py <file.json> [--replace] [page]   # import such a file and rebuild the page
 ```
 
-The JSON file has the shape of `examples/sample-data.json`: one key per data block (`meta`, `plugins`, `claudeai-skills`, `mcp`, `builtin`, `candidates`, `overlaps`, `open-items`, `tokens`, `history`); a missing block counts as empty, an unknown key is an error. The import first writes the blocks into a temporary copy of the page and builds it there, so schema errors are reported without touching your page. It refuses to run when the page already holds data (sample or real) unless `--replace` is given, and it never modifies the input file. Exporting and importing the result again gives a byte-identical page. The export includes the history and the measured MCP numbers (they are part of `tokens` and `mcp`). Use it to back up your data or to move it by hand; `tools/setup_data.py --from <folder>` moves an older copy into the data folder of the plugin.
+The JSON file has the shape of `examples/sample-data.json`: one key per data block (`meta`, `plugins`, `claudeai-skills`, `mcp`, `builtin`, `candidates`, `overlaps`, `open-items`, `tokens`, `history`); a missing block counts as empty, an unknown key is an error. The import first builds a temporary copy of the page with the new data, so schema errors are reported without touching your data. It refuses to run when the page already holds data (sample or real) unless `--replace` is given, and it never modifies the input file. Exporting and importing the result again gives the same data and the same page. The export includes the history and the measured MCP numbers (they are part of `tokens` and `mcp`). Use it to back up your data or to move it by hand; `tools/setup_data.py --from <folder>` moves an older copy into the data folder of the plugin.
 
-**Schema version.** `data-meta.schema_version` records the data format (`tools/schema.py`, internal). Data without it counts as schema 0 and is migrated to the current version on import and by `tools/setup_data.py`; the page is always written with the current number. Data with a higher number than the tools know is refused with the advice to update the tools. A change of the data format later means: raise `CURRENT` in `schema.py`, add a migration step and describe it in `CHANGELOG.md`.
+**Schema version.** `data-meta.schema_version` records the data format (`tools/schema.py`, internal). Data without it counts as schema 0 and is migrated to the current version on import and by `tools/setup_data.py`; the data is always written with the current number. Data with a higher number than the tools know is refused with the advice to update the tools. A change of the data format later means: raise `CURRENT` in `schema.py`, add a migration step and describe it in `CHANGELOG.md`.
 
 ## Sample data
 

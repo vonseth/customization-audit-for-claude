@@ -67,6 +67,6 @@ For something you are only considering, end the explanation with two answers, th
 | You say | Claude's response |
 |---|---|
 | "Don't install." | Ask: "Should the entry be removed from the list?" with the answers **Yes** and **No**. |
-| ... "No" | The entry stays in the candidates data block; recorded with `tools/decide.py <name> keep --reason ...`: it is marked as discussed and the decision noted with the date. |
-| ... "Yes" | The entry stays in the data block, marked as discussed, with the reason for the removal. It then appears in the archive "Removed" under "Candidates, never installed". Recorded with `tools/decide.py <name> remove --reason ...`. |
+| ... "No" | The entry stays in the candidates (`candidates` in `audit-data.json`); recorded with `tools/decide.py <name> keep --reason ...`: it is marked as discussed and the decision noted with the date. |
+| ... "Yes" | The entry stays in the candidates, marked as discussed, with the reason for the removal. It then appears in the archive "Removed" under "Candidates, never installed". Recorded with `tools/decide.py <name> remove --reason ...`. |
 | "Install." | First the review of [review-guide.md](review-guide.md) (security, overlaps). Connectors you connect yourself in your account. After installing, move the entry from the candidates block to the matching block. |

@@ -27,7 +27,8 @@ other way round, but "docs@two" never finds "docs@one"). Entries already removed
 count. No match or several matches: a message, nothing is written.
 
 What is written, all or nothing:
-  1. the page: the row of the entry (discussed, recommendation / assessment / note / removal_reason, status),
+  1. the audit data (audit-data.json next to the page, else the data blocks in the page):
+     the row of the entry (discussed, recommendation / assessment / note / removal_reason, status),
      with remove also the overlap topic it belongs to, and today's date as "As of"; then the page is built
      and checked. Token values stay as they are: measure them again after remove and disable.
   2. reports/audit-report.md: a line at the end of the last section "Changes made"
@@ -39,7 +40,6 @@ Exit codes: 0 recorded, 1 refused or failed (nothing changed), 2 usage error. No
 """
 import argparse
 import datetime
-import json
 import os
 import re
 import sys
@@ -148,7 +148,7 @@ def change_blocks(blocks, block, row, decision, reason):
         elif rest:
             if not any(m["role"] == "core" for m in rest):
                 raise Stop("%r is the core of the overlap topic %r, which has other members. Decide first which of them "
-                           "becomes the core, change the topic in the data block, then record this again"
+                           "becomes the core, change the topic in the audit data, then record this again"
                            % (row["name"], di.text_of(f["topic"])))
             keep.append(dict(f, members=rest))
     if keep == fields:
@@ -299,7 +299,7 @@ def decide(a):
     rules = folder / "CLAUDE.md"
     if not notes.exists() and rules.is_file() and HEAD in rd(rules).splitlines():
         notes = rules  # older copy: the table is still in CLAUDE.md
-    sud.no_link(page, report, notes)
+    sud.no_link(page, folder / sud.DATA, report, notes)
 
     for text in (a.reason, a.reason_de):
         if text is not None and (not text.strip() or text.splitlines() != [text]):
@@ -307,19 +307,18 @@ def decide(a):
         if text is not None and a.decision == "remove" and len(text) > MAX_REASON:
             raise Stop("the reason has %d characters; with remove at most %d fit into the column" % (len(text), MAX_REASON))
     sd = sud.load_modules(HERE)
-    html = rd(page)
-    blocks = sud.read_blocks(sd, html, page)
+    blocks = sud.read_data(sd, page)
     if sd.is_sample(blocks):
         raise Stop("the page holds the fictional sample data; remove it and run an audit first")
     for b in BLOCKS:
         if not isinstance(blocks[b], list) or not all(isinstance(r, dict) and isinstance(r.get("name"), str) for r in blocks[b]):
-            raise Stop("the data block #data-%s is damaged; run tools/build_overview.py for details" % b)
+            raise Stop("the data block %s is damaged; run tools/build_overview.py for details" % b)
 
     ov = blocks["overlaps"]
     if not isinstance(blocks["meta"], dict) or not isinstance(ov, dict) or not isinstance(ov.get("fields", []), list) or not all(
             isinstance(f, dict) and isinstance(f.get("members"), list) and "topic" in f
             and all(isinstance(m, dict) and "name" in m and "role" in m for m in f["members"]) for f in ov.get("fields", [])):
-        raise Stop("the data block #data-meta or #data-overlaps is damaged; run tools/build_overview.py for details")
+        raise Stop("the data block meta or overlaps is damaged; run tools/build_overview.py for details")
 
     block, row = find_row(blocks, a)
     label, ambiguous = label_of(blocks, block, row)
@@ -327,11 +326,9 @@ def decide(a):
     changed = change_blocks(blocks, block, row, a.decision, reason)
     today = datetime.date.today().isoformat()
     blocks["meta"]["as_of"] = today
-    for name in changed | {"meta"}:
-        text = json.dumps(blocks[name], ensure_ascii=False).replace("</", "<\\/")
-        html = sd.pattern(name).sub(lambda m: m.group(1) + text + m.group(3), html, count=1)
-
-    texts = {page: html}
+    texts = {page: rd(page)}  # also if only the data file changes: the build changes the page, a failure restores it
+    source, text = sd.changed_source(page, blocks)
+    texts[Path(source)] = text
     texts[report] = report_text(rd(report) if report.exists() else None,
                                 "- %s: %s: %s. %s" % (today, label, a.decision, a.reason))
     line = None

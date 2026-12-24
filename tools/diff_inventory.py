@@ -4,7 +4,8 @@
 Usage:
     python3 -I tools/diff_inventory.py [--inventory file.tsv] [--threshold PERCENT] [page]
 
-    page          path to the overview page (default: ../audit-overview.html next to this script)
+    page          path to the overview page (default: ../audit-overview.html next to this script); its data is read
+                  from audit-data.json next to it, or from the page if that file does not exist
     --inventory   read a TSV written by tools/inventory.py instead of scanning now
     --threshold   token change in percent that counts as a difference (default 20); a change
                   must also be at least 50 tokens, so tiny skills do not create noise
@@ -242,8 +243,7 @@ def main(argv=None):
         return 2
     try:
         sd = load_module("sample_data", "sample_data.py")
-        with open(a.page, encoding="utf-8", newline="") as f:
-            blocks = sd.read_blocks(f.read())
+        blocks = sd.load_blocks(a.page)
     except (OSError, SystemExit) as e:
         print("ERROR: cannot read the page %s: %s" % (a.page, e), file=sys.stderr)
         return 2

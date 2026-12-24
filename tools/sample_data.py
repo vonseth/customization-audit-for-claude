@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Loads or removes the fictional sample data in audit-overview.html.
+"""Loads or removes the fictional sample data of an overview page.
 
 Usage:  python3 -I tools/sample_data.py load   [path-to-html]
         python3 -I tools/sample_data.py remove [path-to-html]
         python3 -I tools/sample_data.py status [path-to-html]
         Default page: ../audit-overview.html (relative to this script).
 
-load    writes the blocks of examples/sample-data.json into the page and runs tools/build_overview.py.
-        Refuses (message, exit 1, page unchanged) if the page already holds real data, i.e. any
-        non-empty data block while data-meta does not carry "sample": true.
-remove  empties all data blocks (back to the empty state of a fresh checkout) and rebuilds.
-        Refuses if the page holds real data (it only removes sample data).
+Where the data of a page is: in audit-data.json next to the page (data folder of the plugin). Only if that file
+does not exist, the data blocks inside the page count (this repository and copies from before 2.0.0). All tools
+read and write through load_blocks() and save_blocks() below; only tools/setup_data.py creates the file.
+
+load    writes the blocks of examples/sample-data.json there and runs tools/build_overview.py.
+        Refuses (message, exit 1, nothing changed) if there already is real data, i.e. any
+        non-empty data block while meta does not carry "sample": true.
+remove  empties all data blocks (back to the empty state) and rebuilds.
+        Refuses if there is real data (it only removes sample data).
 status  prints whether sample data is loaded.
 
 Standard library only.
@@ -21,11 +25,13 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLE = os.path.join(HERE, "..", "examples", "sample-data.json")
 BUILDER = os.path.join(HERE, "build_overview.py")
+DATA = "audit-data.json"
 BLOCKS = ["meta", "plugins", "claudeai-skills", "mcp", "builtin", "candidates", "overlaps", "open-items", "tokens",
           "history"]
 EMPTY = {"meta": {"as_of": None, "schema_version": 2}, "plugins": [], "claudeai-skills": [], "mcp": [], "builtin": [], "candidates": [],
@@ -87,8 +93,109 @@ def write_blocks(html, values):
     return html
 
 
-def build(path):
-    return subprocess.call([sys.executable, "-I", BUILDER, path])
+def data_path(page):
+    """audit-data.json next to the page."""
+    return os.path.join(os.path.dirname(os.path.abspath(page)), DATA)
+
+
+def has_data_file(page):
+    return os.path.lexists(data_path(page))  # a broken link counts, so it is reported instead of ignored
+
+
+def read_text(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def write_text(path, text):
+    """Through a temporary file, so nobody reads half a file. Keeps the permissions; a new file is private."""
+    mode = os.stat(path).st_mode & 0o777 if os.path.exists(path) else 0o600
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def data_text(values):
+    return json.dumps({n: values[n] for n in BLOCKS}, ensure_ascii=False, indent=2) + "\n"
+
+
+def read_data_file(path):
+    """The blocks of an audit-data.json. ValueError if it is damaged; only "history" may be missing."""
+    try:
+        raw = json.loads(read_text(path))
+    except (OSError, ValueError, RecursionError) as e:
+        raise ValueError("cannot read %s: %s" % (path, e))
+    if not isinstance(raw, dict):
+        raise ValueError("%s must hold a JSON object with the blocks %s" % (path, ", ".join(BLOCKS)))
+    unknown = [k for k in raw if k not in BLOCKS]
+    missing = [n for n in BLOCKS if n not in raw and n != "history"]
+    if unknown or missing:
+        raise ValueError("%s: %s" % (path, "; ".join(
+            "%s block(s): %s" % (what, ", ".join(names)) for what, names in (("unknown", unknown), ("missing", missing)) if names)))
+    return {n: raw.get(n, EMPTY[n]) for n in BLOCKS}
+
+
+def load_blocks(page):
+    """The data of a page: audit-data.json next to it, else the blocks in the page."""
+    if not has_data_file(page):
+        return read_blocks(read_text(page))
+    try:
+        return read_data_file(data_path(page))
+    except ValueError as e:
+        raise SystemExit("ERROR: %s" % e)
+
+
+def change_page(html, values):
+    """Like write_blocks(), but a block whose content stays the same keeps its exact text."""
+    old = read_blocks(html)
+    for name in BLOCKS:
+        text = json.dumps(values[name], ensure_ascii=False)
+        if text != json.dumps(old[name], ensure_ascii=False):
+            html = pattern(name).sub(lambda m: m.group(1) + text.replace("</", "<\\/") + m.group(3), html, count=1)
+    return html
+
+
+def changed_source(page, values):
+    """(path, new text) of the file that holds the data of the page."""
+    if has_data_file(page):
+        return data_path(page), data_text(values)
+    return page, change_page(read_text(page), values)
+
+
+def save_blocks(page, values):
+    """Writes the data where load_blocks() reads it and builds the page. Returns (exit code, output) of the
+    builder; if it fails, the data file and the page are as before."""
+    if os.path.islink(data_path(page)):
+        raise SystemExit("ERROR: %s is a symbolic link; replace it with the real file first" % data_path(page))
+    if not os.path.isfile(page):
+        raise SystemExit("ERROR: the page %s was not found (/customization-audit:audit builds it again)" % page)
+    target, new = changed_source(page, values)
+    before = {p: read_text(p) for p in {page, target}}
+    try:
+        if new != before[target]:
+            write_text(target, new)
+        res = subprocess.run([sys.executable, "-I", BUILDER, page], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace")
+        ok = res.returncode == 0
+    except BaseException:
+        restore(before)
+        raise
+    if not ok:
+        restore(before)
+    return res.returncode, (res.stdout + res.stderr).strip()
+
+
+def restore(before):
+    for path, text in before.items():
+        if read_text(path) != text:
+            write_text(path, text)
 
 
 def main():
@@ -105,9 +212,7 @@ def main():
         return 2
     cmd = args[0]
     path = os.path.abspath(args[1] if len(args) > 1 else os.path.join(HERE, "..", "audit-overview.html"))
-    with open(path, encoding="utf-8", newline="") as f:
-        html = f.read()
-    blocks = read_blocks(html)
+    blocks = load_blocks(path)
     if cmd == "status":
         print("sample data is loaded" if is_sample(blocks) else "no sample data loaded")
         return 0
@@ -124,19 +229,17 @@ def main():
         values = SCHEMA.migrate({n: sample[n] for n in BLOCKS}, SCHEMA.version_of(sample))
     else:
         values = EMPTY
-    new = write_blocks(html, values)
-    if new != html:
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(new)
-    rc = build(path)
+    rc, out = save_blocks(path, values)
     if rc != 0:
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(html)
-        print("ERROR: the build failed; the page was restored.", file=sys.stderr)
+        print("ERROR: the build failed; the page was restored.\n" + out, file=sys.stderr)
         return 1
+    print(out)
     print("sample data loaded" if cmd == "load" else "sample data removed")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except OSError as e:
+        sys.exit("ERROR: %s" % e)

@@ -42,13 +42,14 @@ Output (stdout):
                 before " (" is tried, but only for entries that are not removed, only if no entry matches the server
                 exactly, and only if it points to one entry (a connected one wins over the rest); otherwise the
                 entries are listed and left unchanged. Then builds the page; if the build fails the page is restored. Needs a measured data-tokens
-                block (data-tokens is null on an empty page: replace null in the data-tokens block of the page by
+                block (null before the first audit: set the block tokens in audit-data.json next to the page to
                 {"now": <approx. tokens from tools/inventory.py>, "measured_on": "YYYY-MM-DD"} first; the error message says how). Unmatched servers are listed;
                 entries that were not measured keep their old value.
 Standard library only.
 """
 import argparse
 import datetime
+import importlib.util
 import json
 import os
 import re
@@ -281,33 +282,27 @@ def read(path):
         return f.read()
 
 
-def block_pattern(name):
-    return re.compile(r'(<script type="application/json" id="data-%s">)(.*?)(</script>)' % re.escape(name), re.S)
-
-
-def dump(v):
-    return json.dumps(v, ensure_ascii=False).replace("</", "<\\/")
+def load_sample_tools():
+    spec = importlib.util.spec_from_file_location("sample_data", os.path.join(HERE, "sample_data.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def write_page(path, res, date):
-    html = read(path)
-    blocks = {}
-    for n in ("tokens", "mcp"):
-        m = block_pattern(n).search(html)
-        if not m:
-            err("ERROR: JSON block #data-%s not found in the page. Nothing was changed." % n)
-            return 1
-        try:
-            blocks[n] = json.loads(m.group(2))
-        except ValueError as e:
-            err("ERROR: JSON block #data-%s is not valid JSON: %s. Nothing was changed." % (n, e))
-            return 1
+    sd = load_sample_tools()
+    try:
+        blocks = sd.load_blocks(path)
+    except SystemExit as e:
+        err("%s. Nothing was changed." % str(e).rstrip("."))
+        return 1
     if not isinstance(blocks["tokens"], dict) or not isinstance(blocks["mcp"], list):
+        where = sd.data_path(path) if sd.has_data_file(path) else "the data blocks of %s (<script id=\"data-tokens\">)" % path
         err("ERROR: data-tokens is empty (null): the page has no measured token total yet. Nothing was changed. "
             "Set it first: run 'python3 -I tools/inventory.py' and add up the approx. tokens per source; then in "
-            "audit-overview.html replace null in <script type=\"application/json\" id=\"data-tokens\"> with "
+            "%s set the block tokens to "
             "{\"now\": <that total>, \"measured_on\": \"YYYY-MM-DD\"} (or import a JSON file with a \"tokens\" block "
-            "using tools/import_data.py); then run this command again.")
+            "using tools/import_data.py); then run this command again." % where)
         return 1
     perm = permanent(res)
     if perm is None:
@@ -343,16 +338,9 @@ def write_page(path, res, date):
             set_n += 1
         else:
             ambiguous.append("%s -> %s" % (by[k][0], ", ".join(r.get("name", "") for r in rows)))
-    new = html
-    for n in ("tokens", "mcp"):
-        new = block_pattern(n).sub(lambda m, n=n: m.group(1) + dump(blocks[n]) + m.group(3), new, count=1)
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(new)
-    r = subprocess.run([sys.executable, "-I", BUILDER, path], capture_output=True, text=True)
-    if r.returncode != 0:
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(html)
-        err("ERROR: the build failed; the page was restored.\n" + r.stdout.strip() + r.stderr.strip())
+    rc, out = sd.save_blocks(path, blocks)
+    if rc != 0:
+        err("ERROR: the build failed; the page was restored.\n" + out)
         return 1
     print("\nPage updated: data-tokens mcp = permanent %s, deferred %s, measured %s; context_tokens set on %d of %d MCP entries."
           % (format(perm, ",d"), format(res["deferred"] or 0, ",d"), date, set_n, len(blocks["mcp"])))
@@ -361,7 +349,7 @@ def write_page(path, res, date):
     unmatched = [s for k, (s, _) in by.items() if k not in used and k not in base]
     if unmatched:
         print("Servers without a matching data-mcp entry (name them like the server, or add the entry): " + ", ".join(unmatched))
-    print("Build: " + r.stdout.strip().splitlines()[-1] if r.stdout.strip() else "Build: done")
+    print("Build: " + out.splitlines()[-1] if out else "Build: done")
     return 0
 
 

@@ -261,7 +261,7 @@ before = empty.read_bytes()
 rc, out = run("mcp_cost.py", write("fict2.txt", FICT), "--write", empty)
 assert rc == 1 and "data-tokens is empty" in out and empty.read_bytes() == before, out
 # the message names the concrete step (which block, which keys, which tool), and that step really works
-for needle in ('id="data-tokens"', '"now"', "tools/inventory.py", "tools/import_data.py", "replace null"):
+for needle in ('id="data-tokens"', '"now"', "tools/inventory.py", "tools/import_data.py", "set the block tokens"):
     assert needle in out, (needle, out)
 assert "ERROR" in subprocess.run(PY + [str(ROOT / "tools" / "mcp_cost.py"), str(W / "fict2.txt"), "--write", str(empty)],
                                  capture_output=True, text=True).stderr  # errors go to stderr

@@ -2,7 +2,7 @@
 
 How an audit works, so you can repeat it every few months in the same scope and the same form. To start one, type `/customization-audit:audit`.
 
-**Paths in this guide** are shortened. The mapping in [skills/audit/rules.md](../skills/audit/rules.md) applies: the tools lie in the plugin folder; the page, `reports/` and `notes.md` (your decisions and status) lie in the data folder `~/.claude/customization-audit/`, and every tool gets the absolute path of the page. Only the data blocks of the page are changed; everything else on it is replaced by `tools/setup_data.py` at the next call, with a backup.
+**Paths in this guide** are shortened. The mapping in [skills/audit/rules.md](../skills/audit/rules.md) applies: the tools lie in the plugin folder; `audit-data.json` (your audit data), the page, `reports/` and `notes.md` (your decisions and status) lie in the data folder `~/.claude/customization-audit/`, and every tool gets the absolute path of the page. By hand only `audit-data.json` is changed; the page is built from it, and `tools/setup_data.py` replaces the page at the next call if it differs, with a backup.
 
 ## Purpose
 
@@ -22,7 +22,7 @@ How an audit works, so you can repeat it every few months in the same scope and 
 - **Smallest fitting model for sub-agents:** a small model for mechanical work (counting, pattern search, collecting), a mid-size model for judgement (security, overlaps, wording). Run independent agents in parallel.
 - **Independent quality gate** at the end: a separate agent checks the report against the raw data.
 - **One explanation per item**, in the fixed structure of [explanation-template.md](explanation-template.md), and wait for your answer.
-- **Document continuously:** every decision goes into the files right away (data block, report, `notes.md`).
+- **Document continuously:** every decision goes into the files right away (`audit-data.json`, report, `notes.md`).
 
 ## Where customizations live
 
@@ -88,7 +88,7 @@ Ready-to-use briefs are in [agent-briefs.md](agent-briefs.md). Where you also ha
 - Rows without a prefix also count for a plugin if they are named like a skill, command or agent in its folder and no other active customization has that name. If the name is ambiguous or the folder cannot be read, the plugin gets no key instead of 0.
 - Same name on several active entries (two organizations, desktop and local, own and claude.ai skill): without calls each gets 0; with calls all of them stay without the key, because the calls cannot be split.
 - An MCP server gets 0 only if every row in MCP_SERVERS is assigned to an entry of the page or to a tool of the app (such as `ccd_...`, `terminal`, `visualize`). If a row is left over, for example a connector ID without a name, servers without a match get no key.
-- `usage_period` in `data-meta` holds the two dates of the line PERIOD.
+- `usage_period` in `meta` holds the two dates of the line PERIOD.
 - MCP cost never comes from here, only from the pasted `/context` output.
 
 **MCP cost (you run one command).** The context cost of connected MCP servers is only visible in Claude Code's `/context`. **The user runs it; Claude never does.** Ask the user to open a new Claude Code session, run `/context`, expand "MCP tools", copy the text and pass it on (as a file or pasted). Then:
@@ -97,7 +97,7 @@ Ready-to-use briefs are in [agent-briefs.md](agent-briefs.md). Where you also ha
 python3 -I tools/mcp_cost.py <file> --write
 ```
 
-(Put the file before `--write`.) Measured: **permanent** = loaded MCP tools + MCP server instructions; **deferred** = tools loaded only on demand, reported separately; per server the number of tools and the total tokens of all its tools. The per-server totals cannot be split into loaded and deferred. The result goes to `data-tokens.mcp` (MCP line of the token card) and to `context_tokens` of each matching MCP entry. Without `--write` the tool only prints.
+(Put the file before `--write`.) Measured: **permanent** = loaded MCP tools + MCP server instructions; **deferred** = tools loaded only on demand, reported separately; per server the number of tools and the total tokens of all its tools. The per-server totals cannot be split into loaded and deferred. The result goes to `tokens.mcp` (MCP line of the token card) and to `context_tokens` of each matching MCP entry. Without `--write` the tool only prints.
 
 **Version check.** `reports/versions.txt` from phase 1 holds the output of `check_versions.py` (`--json` gives machine-readable output). It covers **local plugins** offline: it compares the installed version or commit with the local marketplace copy that the app keeps (version field if there is one, else the latest commit that touched the plugin folder) and answers "up to date", "newer available" or "unknown" with the reason. It fetches nothing, so "latest" means latest in the local copy. **Agent L** (runs in parallel) covers what the tool cannot: desktop plugins, claude.ai skills, own skills, MCP servers, and local plugins reported as "unknown". Where versions come from:
 
@@ -154,11 +154,11 @@ After every decision, one command:
 python3 -I tools/decide.py <name> keep|remove|disable --reason "<reason>" [--reason-de "<reason>"]
 ```
 
-It changes the row on the page, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in `reports/audit-report.md` and updates the table "Decisions (kept deliberately)" in `notes.md`. If something does not fit, it writes nothing and says why. It changes only the documentation, never an installed customization: for `remove` and `disable` make the change first (phase 6), check it, then record it. Update the measured token values by hand.
+It changes the row in the data, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in `reports/audit-report.md` and updates the table "Decisions (kept deliberately)" in `notes.md`. If something does not fit, it writes nothing and says why. It changes only the documentation, never an installed customization: for `remove` and `disable` make the change first (phase 6), check it, then record it. Update the measured token values by hand.
 
-Other changes (new entries, updates, corrections): edit the data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md`.
+Other changes (new entries, updates, corrections): edit `audit-data.json` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md`.
 
-Enter the counts as `usage_count` per entry (counting rule in phase 2) and the period as `usage_period` in `data-meta`; they feed the section "Clean-up candidates" and the snapshot.
+Enter the counts as `usage_count` per entry (counting rule in phase 2) and the period as `usage_period` in `meta`; they feed the section "Clean-up candidates" and the snapshot.
 
 When the numbers of the page are final, store the snapshot for the history: `python3 -I tools/history.py snapshot` (`--note TEXT` adds a remark, `--replace` overwrites a snapshot of the same date, `list` shows all). Two or more snapshots make the token card show a timeline. Each snapshot also keeps the tokens and calls of every entry.
 

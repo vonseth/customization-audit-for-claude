@@ -4,7 +4,8 @@
 Usage:  python3 -I tools/check_overview.py [path-to-html] [--strict] [--inventory inventory.tsv]
         Default: ../audit-overview.html (relative to this script).
 
-Checks (the expected values are computed from the JSON data blocks of the page):
+Checks (the expected values are computed from the audit data: audit-data.json next to the page, else the JSON data
+blocks in the page):
   1  Names and order of the entries in every group match the data; jump chips match the groups.
   2  Field values of every entry (in both languages) are present in the entry.
   3  Counts: span.count of each group and subgroup = number of entries = expected number.
@@ -303,6 +304,9 @@ def check_generator(path, raw):
         version = os.path.join(os.path.dirname(os.path.abspath(path)), "VERSION")
         if os.path.isfile(version):
             shutil.copyfile(version, os.path.join(tmp, "VERSION"))
+        data_file = os.path.join(os.path.dirname(os.path.abspath(path)), "audit-data.json")
+        if os.path.isfile(data_file):
+            shutil.copyfile(data_file, os.path.join(tmp, "audit-data.json"))
         run = subprocess.run([sys.executable, "-I", BUILDER, copy], cwd=tmp, capture_output=True, text=True)
         with open(copy, "rb") as f:
             after = f.read()
@@ -724,7 +728,7 @@ def main():
         with open(path, encoding="utf-8", newline="") as f:
             text = f.read()
         raw = open(path, "rb").read()
-        data = bo.load_all(text)
+        data = bo.load_all(text, path)
     except (OSError, bo.Fail) as e:
         print("ERROR: %s" % e, file=sys.stderr)
         return 1

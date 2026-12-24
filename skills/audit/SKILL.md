@@ -10,7 +10,7 @@ disable-model-invocation: true
 Arguments of the user: $ARGUMENTS
 
 - `<plugin>` = `${CLAUDE_PLUGIN_ROOT}` (this plugin: tools, guides; never write there)
-- `<data>` = the folder printed by `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/setup_data.py" --where` (page, `notes.md`, `reports/`)
+- `<data>` = the folder printed by `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/setup_data.py" --where` (`audit-data.json`, page, `notes.md`, `reports/`)
 
 Answer in the language the user writes in.
 
@@ -20,7 +20,7 @@ Answer in the language the user writes in.
 
 **Otherwise:** run `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/setup_data.py"`.
 
-If the command ends with exit code 1, the data is unchanged. Show the user its message. Correct the data on the page only after the user agrees, then run the command again. Do not go on before it succeeds. The place of the data folder is fixed; do not offer another one.
+If the command ends with exit code 1, the data is unchanged. Show the user its message. Correct the data in `<data>/audit-data.json` (if it does not exist yet: in the data blocks of the page) only after the user agrees, then run the command again. If it says that the page and `audit-data.json` hold different data, explain both ways it names and let the user choose; rename a file only after that, never delete one. Do not go on before it succeeds. The place of the data folder is fixed; do not offer another one.
 
 ## 2. Rules
 
@@ -28,7 +28,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/audit/rules.md` completely. The rules are bin
 
 ## 3. First run
 
-If the page holds no data (all data blocks empty) and no sample, ask the user **once**: "Do you want to see the sample overview first (fictional data), or start your first audit right away?"
+If `<data>/audit-data.json` holds no data (all blocks empty) and no sample, ask the user **once**: "Do you want to see the sample overview first (fictional data), or start your first audit right away?"
 
 - Sample first: run `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/sample_data.py" load "<data>/audit-overview.html"`, tell the user to open the page and explain what they see. When they are done, run the same command with `remove` instead of `load`.
 - `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/sample_data.py" status "<data>/audit-overview.html"` shows whether the sample is loaded. Remove it before the real audit.

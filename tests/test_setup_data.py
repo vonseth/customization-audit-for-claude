@@ -45,7 +45,9 @@ def snap(folder):
 
 
 def values(page):
-    return sud.strip_version(sud.read_blocks_lenient(SD, Path(page).read_text(encoding="utf-8")))
+    """The data of a data folder: in audit-data.json, while the blocks of the page are empty."""
+    assert sud.read_blocks_lenient(SD, Path(page).read_text(encoding="utf-8")) == SD.EMPTY
+    return sud.strip_version(SD.read_data_file(str(Path(page).parent / sud.DATA)))
 
 
 def with_blocks(blocks):
@@ -79,7 +81,8 @@ for bad in (["--from"], ["x"], ["--where", "x"], ["--from", "a", "b"]):
 # ---- no data folder: created; a second run changes nothing
 rc, out, err = run(h)
 assert rc == 0 and err == "", (out, err)
-assert sorted(p.name for p in data.iterdir()) == ["audit-overview.html", "notes.md", "reports"]
+assert sorted(p.name for p in data.iterdir()) == ["audit-data.json", "audit-overview.html", "notes.md", "reports"]
+assert os.name != "posix" or (data / sud.DATA).stat().st_mode & 0o777 == 0o600
 assert (data / "reports" / "README.md").read_bytes() == README
 assert values(data / "audit-overview.html") == sud.strip_version(SD.EMPTY)
 notes = (data / "notes.md").read_text(encoding="utf-8")
@@ -100,12 +103,112 @@ page = page.replace("<!-- AUTO:VERSION:START -->", "").replace("<!-- AUTO:VERSIO
 rc, out, err = run(h)
 assert rc == 0 and "backup" in out, (out, err)
 new = (data / "audit-overview.html").read_text(encoding="utf-8")
-assert values(data / "audit-overview.html") == sud.strip_version(REAL) and pretty in new and "<title>OLD" not in new
-assert '"schema_version": 2' in new and (data / "notes.md").read_text() == "my notes\n"
+assert values(data / "audit-overview.html") == sud.strip_version(REAL) and "<title>OLD" not in new
+assert json.loads((data / sud.DATA).read_text(encoding="utf-8"))["meta"]["schema_version"] == 2 and (data / "notes.md").read_text() == "my notes\n"
 saved = list((h / ".claude" / "backups").rglob("*audit-overview.html"))
 assert len(saved) == 1 and saved[0].read_text(encoding="utf-8") == page
 before = snap(h)
 assert run(h)[0] == 0 and snap(h) == before
+
+# ---- the data moves from the page (2.0.0) into audit-data.json
+def folder(page=None, blocks=None):
+    """A data folder with this page text and these blocks in audit-data.json."""
+    h, data = home()
+    data.mkdir(parents=True)
+    if page is not None:
+        (data / "audit-overview.html").write_text(page, encoding="utf-8")
+    if blocks is not None:
+        (data / sud.DATA).write_text(json.dumps(blocks), encoding="utf-8")
+    return h, data, data / "audit-overview.html", data / sud.DATA
+
+
+def stored(h):
+    """name -> text of the files in the backups below a fake home."""
+    return {f.name: f.read_text(encoding="utf-8") for f in (h / ".claude" / "backups").rglob("*")
+            if f.is_file() and f.name != "manifest.json"}
+
+
+NOW = SD.SCHEMA.migrate(REAL, 0)
+OTHER = dict(NOW, plugins=NOW["plugins"][:1])
+h, data, page, dfile = folder(with_blocks(NOW))
+rc, out, err = run(h)
+assert rc == 0 and "created with the data of the page" in out and values(page) == sud.strip_version(REAL), (out, err)
+assert any(with_blocks(NOW) == t for t in stored(h).values()) and "notes-sync" in page.read_text(encoding="utf-8")
+moved, moved_page = dfile.read_bytes(), page.read_bytes()
+before = snap(h)
+assert run(h)[0] == 0 and snap(h) == before
+
+# interrupted move (data in both places), also with an older format on the page: only the blocks are emptied
+for html in (with_blocks(NOW), with_blocks(REAL)):
+    h, data, page, dfile = folder(html)
+    dfile.write_bytes(moved)
+    rc, out, err = run(h)
+    assert rc == 0 and dfile.read_bytes() == moved and page.read_bytes() == moved_page, (out, err)
+    assert len(stored(h)) == 2, stored(h).keys()
+
+# page missing or damaged: built again from the data file; without the data file a damaged page stays an error (below)
+for html in (None, "", "<html>hello</html>", SD.pattern("mcp").sub(lambda m: m.group(1) + "[{" + m.group(3), with_blocks(OTHER))):
+    h, data, page, dfile = folder(html)
+    dfile.write_bytes(moved)
+    rc, out, err = run(h)
+    assert rc == 0 and dfile.read_bytes() == moved and page.read_bytes() == moved_page, (html, out, err)
+    assert html is None or html in stored(h).values()
+    assert ("were not taken over" in out) == (html is not None and "data-plugins" in html), out
+# ... but an empty data file never replaces a damaged page that still has data
+for blocks in (SD.EMPTY, NOW):
+    h, data, page, dfile = folder(SD.pattern("mcp").sub(lambda m: m.group(1) + "[{" + m.group(3), with_blocks(OTHER)), blocks)
+    before = snap(h)
+    rc, out, err = run(h)
+    assert rc == (1 if blocks is SD.EMPTY else 0), (out, err)
+    assert rc == 0 or "damaged" in err and snap(h) == before, err
+
+# different data: stop; one of the two is empty: the other one counts; sample data counts like other data
+for html, blocks in ((with_blocks(OTHER), NOW), (with_blocks(SAMPLE), NOW), (with_blocks(OTHER), SAMPLE)):
+    h, data, page, dfile = folder(html, blocks)
+    before = snap(h)
+    rc, out, err = run(h)
+    assert rc == 1 and "different data" in err and "rename" in err and snap(h) == before, (out, err)
+h, data, page, dfile = folder(with_blocks(NOW), {k: v for k, v in dict(SD.EMPTY, meta={}).items() if k != "history"})
+assert run(h)[0] == 0 and values(page) == sud.strip_version(REAL)
+h, data, page, dfile = folder(TEMPLATE, NOW)
+assert run(h)[0] == 0 and values(page) == sud.strip_version(REAL)
+
+# data file: older format is migrated with a backup, newer or damaged is refused
+h, data, page, dfile = folder(None, REAL)
+rc, out, err = run(h)
+assert rc == 0 and json.loads(dfile.read_text(encoding="utf-8")) == NOW and json.dumps(REAL) in stored(h).values(), (out, err)
+for text, needle in ((json.dumps(dict(REAL, meta={"schema_version": 99})), "newer version"), ("{", "cannot read"),
+                     (json.dumps(dict(NOW, extra=[])), "unknown block"), ('{"meta": {}}', "missing block")):
+    h, data, page, dfile = folder(TEMPLATE)
+    dfile.write_text(text, encoding="utf-8")
+    before = snap(h)
+    rc, out, err = run(h)
+    assert rc == 1 and needle in err and snap(h) == before, (needle, out, err)
+
+# a link as data file is refused
+h, data, page, dfile = folder(TEMPLATE)
+(W / "elsewhere.json").write_bytes(moved)
+dfile.symlink_to(W / "elsewhere.json")
+src = old_copy("source", with_blocks(NOW), RULES)
+for args in ([], ["--from", src]):
+    rc, out, err = run(h, *args)
+    assert rc == 1 and "symbolic link" in err and dfile.is_symlink() and (W / "elsewhere.json").read_bytes() == moved, err
+
+# --from: refused for real data in the data file or on the page, each on its own, and for a data folder as source
+for html, blocks in ((TEMPLATE, OTHER), (None, OTHER), (with_blocks(OTHER), SD.EMPTY), (with_blocks(OTHER), SAMPLE), (with_blocks(OTHER), None)):
+    h, data, page, dfile = folder(html, blocks)
+    before = snap(h)
+    rc, out, err = run(h, "--from", src)
+    assert rc == 1 and "already holds data" in err and snap(h) == before, (out, err)
+h, data, page, dfile = folder(TEMPLATE, SAMPLE)                      # sample data is replaced, with a backup
+assert run(h, "--from", src)[0] == 0 and values(page) == sud.strip_version(REAL) and json.dumps(SAMPLE) in stored(h).values()
+h2, _ = home()
+rc, out, err = run(h2, "--from", data)
+assert rc == 1 and "is a data folder of the plugin" in err and snap(h2) == {}, err
+_, data, page, dfile = folder(with_blocks(NOW))                      # a data folder of 2.0.0: notes.md, no audit-data.json
+(data / "notes.md").write_text("my notes\n", encoding="utf-8")
+rc, out, err = run(h2, "--from", data)
+assert rc == 1 and "is a data folder of the plugin" in err and snap(h2) == {}, err
 
 # ---- errors: newer data format, broken JSON, data that breaks a rule: exit 1, nothing changed
 long = json.loads(json.dumps(REAL))
@@ -166,7 +269,7 @@ h, data = home()
 assert run(h)[0] == 0
 (data / "audit-overview.html").write_text(with_blocks(SAMPLE), encoding="utf-8")   # sample data may be replaced
 rc, out, err = run(h, "--from", src)
-assert rc == 0 and "backup of the previous page" in out and values(data / "audit-overview.html") == sud.strip_version(REAL)
+assert rc == 0 and "backup of the previous data" in out and values(data / "audit-overview.html") == sud.strip_version(REAL)
 for what, change in (("page", lambda d: (d / "audit-overview.html").write_text(with_blocks(REAL), encoding="utf-8")),
                      ("notes", lambda d: (d / "notes.md").write_text(sud.notes_text({}) + "mine\n", encoding="utf-8")),
                      ("report", lambda d: (d / "reports" / "x.md").write_text("mine\n", encoding="utf-8"))):
@@ -207,7 +310,7 @@ try:
 except sud.Stop as e:
     assert "disk full" in str(e)
 sud.write_file = real_write
-assert not sud.report_files(data / "reports") and (data / "notes.md").read_text(encoding="utf-8") == sud.notes_text({})
+assert SD.read_data_file(str(data / sud.DATA)) == SD.EMPTY and not sud.report_files(data / "reports") and (data / "notes.md").read_text(encoding="utf-8") == sud.notes_text({})
 assert values(data / "audit-overview.html") == sud.strip_version(SD.EMPTY)
 assert run(h, "--from", W / "old")[0] == 0
 

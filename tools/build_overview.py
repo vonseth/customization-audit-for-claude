@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Builds the generated parts of audit-overview.html from the JSON data blocks at the end of the page.
+"""Builds the generated parts of audit-overview.html from the audit data.
 
 Usage:  python3 -I tools/build_overview.py [path-to-html]
         Default: ../audit-overview.html (relative to this script).
 
-The generator reads the JSON blocks, validates them, and replaces ONLY the content between the
+The data is in audit-data.json next to the page (data folder of the plugin): one JSON object with the blocks
+described below, their names without "data-". Only if that file does not exist, the JSON blocks at the end of the
+page are read. The generator writes the page only, never audit-data.json.
+
+The generator reads the blocks, validates them, and replaces ONLY the content between the
 AUTO markers (<!-- AUTO:NAME:START --> ... <!-- AUTO:NAME:END -->): SAMPLE, ASOF, KPIS, OPEN-ITEMS, TOKENS,
 CLEANUP, OVERLAPS, LIST and STYLE. Everything else (fixed bilingual texts, glossary, usage, documentation
 table, footer, JSON blocks) is left byte for byte as it is. On any error it prints "ERROR: ..." and
@@ -25,7 +29,7 @@ LANGUAGE
   languages as it is) or an object {"en": "...", "de": "..."} (one key may be missing; the other one is
   used for both). Names, ids, urls and dates are plain strings.
 
-DATA BLOCKS (script type="application/json"; objects with named keys; unknown keys are errors;
+DATA BLOCKS (keys of audit-data.json, or script type="application/json" in the page; objects with named keys; unknown keys are errors;
 optional keys may be left out)
 
 data-meta   object
@@ -514,6 +518,20 @@ def validate_history(raw):
     return out
 
 
+def raw_blocks(html, page_path):
+    """The blocks of audit-data.json next to the page, else those inside the page."""
+    if page_path is not None:
+        spec = importlib.util.spec_from_file_location("sample_data", os.path.join(HERE, "sample_data.py"))
+        sd = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(sd)
+        if sd.has_data_file(page_path):
+            try:
+                return sd.read_data_file(sd.data_path(page_path))
+            except ValueError as e:
+                raise Fail(str(e))
+    return {name: read_block(html, name) for name in BLOCKS}
+
+
 def check_schema_version(v):
     """Optional data format version: None (older data) or an integer from 1 to schema.CURRENT."""
     if v is None:
@@ -529,11 +547,11 @@ def check_schema_version(v):
     return v
 
 
-def load_all(html):
-    """Reads and validates all blocks; returns a dict of normalized data."""
-    data = {}
+def load_all(html, page_path=None):
+    """Reads and validates all blocks; returns a dict of normalized data. Without page_path only html is read."""
+    data, raws = {}, raw_blocks(html, page_path)
     for name in BLOCKS:
-        raw = read_block(html, name)
+        raw = raws[name]
         if name == "meta":
             if not isinstance(raw, dict) or set(raw) - {"as_of", "sample", "schema_version", "usage_period"}:
                 raise Fail("data-meta: object with the optional keys as_of, sample, schema_version and usage_period expected")
@@ -1291,7 +1309,7 @@ def version_markup(page_path):
 
 
 def render(html, page_path):
-    data = load_all(html)
+    data = load_all(html, page_path)
     now_total = data["tokens"]["now"] if data["tokens"] else None
     out = html
     if "<!-- AUTO:VERSION:START -->" in out:     # optional: pages from before 1.4.3 have no such marker

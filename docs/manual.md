@@ -60,9 +60,9 @@ Start a new session in any folder and type `/customization-audit:audit`. The thr
 
 The commands start only when you type them, and their rules load only then. `claude plugin details customization-audit` estimates about 120 tokens per session for their three short descriptions.
 
-**Your data** lies in `~/.claude/customization-audit/`: the page `audit-overview.html`, `notes.md` (decisions and status) and `reports/`. It survives updates and an uninstall of the plugin. On the page only the data blocks belong to you; Claude changes nothing else there.
+**Your data** lies in `~/.claude/customization-audit/`: `audit-data.json` (the audit data), the page `audit-overview.html` built from it, `notes.md` (decisions and status) and `reports/`. It survives updates and an uninstall of the plugin. Do not edit the page: it is built again from `audit-data.json`, and your changes in it would be replaced.
 
-**Commands and paths in this manual** are shortened: `tools/` is in the plugin folder, the page and `reports/` are in your data folder. Claude runs the tools for you with the full paths.
+**Commands and paths in this manual** are shortened: `tools/` is in the plugin folder, `audit-data.json`, the page and `reports/` are in your data folder. Claude runs the tools for you with the full paths.
 
 ### Moving from an older copy
 
@@ -72,7 +72,7 @@ Before version 2.0.0 the project was also used as a downloaded folder. Such a co
 /customization-audit:audit --from <folder of the old copy>
 ```
 
-This takes over the page data, the decisions and the status from `CLAUDE.md` and the files in `reports/`, from a copy of any version. Other text of yours in `CLAUDE.md` is not taken over. The old folder is only read, and it stays where it is until you delete it. If the data folder already holds an audit, changed notes or reports, the move is refused and nothing changes; sample data is replaced.
+This takes over the audit data, the decisions and the status from `CLAUDE.md` and the files in `reports/`, from a copy of any version. Other text of yours in `CLAUDE.md` is not taken over. The old folder is only read, and it stays where it is until you delete it. If the data folder already holds an audit, changed notes or reports, the move is refused and nothing changes; sample data is replaced.
 
 ### Sample data
 
@@ -346,7 +346,7 @@ A second snapshot on the same date is refused unless you add `--replace`; a date
 
 ### The overview as a private artifact
 
-If you like, Claude can also put your overview on claude.ai as a private page (an "artifact"), always under the same link, for example to read it on your phone. The local page stays the only source: the artifact is a copy and changes only when you say yes again.
+If you like, Claude can also put your overview on claude.ai as a private page (an "artifact"), always under the same link, for example to read it on your phone. The local data stays the only source: the artifact is a copy and changes only when you say yes again.
 
 - **When Claude asks:** once at the end of an audit, after the snapshot, and after recording a decision if you already have such a page. It asks only if your session has a tool for publishing artifacts; otherwise you hear nothing about it.
 - **Every yes counts once.** Without a yes nothing is published. Sample data is never published.
@@ -355,7 +355,7 @@ If you like, Claude can also put your overview on claude.ai as a private page (a
 
 Before the first time Claude shows you this notice:
 
-> The whole page is then on claude.ai with all its data, also in its source text: your customizations (also removed ones), candidates, organizations, usage, token values, history, recommendations, security notes, open items and your own notes. The artifact is private at first; it can only be shared on claude.ai, by you. Deleting it there leaves the local page untouched. The link to `reports/` leads nowhere in the artifact, because the reports stay on your computer.
+> The whole page is then on claude.ai with all the data it shows: your customizations (also removed ones), candidates, organizations, usage, token values, history, recommendations, security notes, open items and your own notes. The artifact is private at first; it can only be shared on claude.ai, by you. Deleting it there leaves the local page untouched. The link to `reports/` leads nowhere in the artifact, because the reports stay on your computer.
 
 ### Backups and restore
 
@@ -396,7 +396,7 @@ Add these as candidates:
 - Skill B: https://example.com/b
 ```
 
-**What Claude does.** It researches what the thing is (its kind), who provides it, what it is for, and what it overlaps with in your setup. It adds an entry to the data block `data-candidates` of the overview, builds the page and runs the check. **It installs nothing.** Candidates are only researched, not security-reviewed.
+**What Claude does.** It researches what the thing is (its kind), who provides it, what it is for, and what it overlaps with in your setup. It adds an entry to `candidates` in `audit-data.json`, builds the page and runs the check. **It installs nothing.** Candidates are only researched, not security-reviewed.
 
 **Where it appears.** In the group "Not installed yet", in the subgroup for its kind, and it counts as "not yet discussed" in the key figures until you have discussed it. The address you gave is shown as a link in the details; that link is one of the few external links on the page.
 
@@ -407,7 +407,7 @@ Add these as candidates:
   - **Yes:** the entry is marked as discussed and moves to the archive "Removed", subgroup "Candidates, never installed", with the reason in the last column.
   - **No:** the entry stays under "Not installed yet", marked as discussed.
 
-**The data block, for those who want to look.** One entry in `data-candidates` needs only three keys: `name`, `kind` and `url`. For example:
+**The data, for those who want to look.** One entry in `candidates` of `audit-data.json` needs only three keys: `name`, `kind` and `url`. For example:
 
 ```json
 {
@@ -421,36 +421,36 @@ Allowed values for `kind`: `connector`, `mcp-server`, `plugin`, `skill`, `other`
 
 ### Updating to a new version
 
-`claude plugin marketplace update customization-audit`, then `claude plugin update customization-audit@customization-audit`. The next `/customization-audit:audit` puts your data into the page of the new version; if the page changes, a backup is made first (reason `before-setup`).
+`claude plugin marketplace update customization-audit`, then `claude plugin update customization-audit@customization-audit`. The next `/customization-audit:audit` builds your page with the new version; if the data file or the page changes, a backup of both is made first (reason `before-setup`). Coming from 2.0.0, where the data was inside the page, this call also moves it to `audit-data.json`.
 
 An older copy (a downloaded folder from before version 2.0.0) is not updated any more: [move its data](#moving-from-an-older-copy) once.
 
 ### Export and import
 
-Your audit data lives in the data blocks at the end of `audit-overview.html`. A JSON export is a backup of it that you can import again, for example on another computer:
+Your audit data lives in `audit-data.json` in your data folder. A JSON export is a backup of it that you can import again, for example on another computer:
 
 ```text
 python3 -I tools/import_data.py --export my-audit.json
 python3 -I tools/import_data.py my-audit.json
 ```
 
-- **Export** creates a file with one key per data block. If the file already exists, it refuses to overwrite it unless you add `--force`. The file contains your own data. Keep it out of any public repository.
-- **Import** checks the file first, in a temporary copy of the page. If anything is wrong, it reports the error and changes nothing. Then it writes the blocks and builds the page. If the page already holds data (the sample or your own), it refuses; add `--replace` to overwrite it. Afterwards run `python3 -I tools/check_overview.py`.
+- **Export** creates a file in the same format as `audit-data.json`, one key per block. If the file already exists, it refuses to overwrite it unless you add `--force`. The file contains your own data. Keep it out of any public repository.
+- **Import** checks the file first, in a temporary copy of the page. If anything is wrong, it reports the error and changes nothing. Then it writes `audit-data.json` and builds the page. If the page already holds data (the sample or your own), it refuses; add `--replace` to overwrite it. Afterwards run `python3 -I tools/check_overview.py`.
 - **Not part of the file:** your reports in `reports/` and your decisions and status in `notes.md`. Copy them by hand.
 
-The import file is never modified. Exporting and importing again gives a byte-identical page.
+The import file is never modified. Exporting and importing again gives the same data and the same page.
 
 ---
 
 ## 7. Security and privacy
 
 - **What the tools read.** Only local files: `~/.claude` (plugins, settings, your skills and agents, session transcripts, history) and the Claude desktop app's data folder (plugin lists, claude.ai skills). The usage counters read your transcripts and report names and numbers only, never the contents.
-- **What they write.** Your data folder `~/.claude/customization-audit/` (created by `tools/setup_data.py`), with one exception. The inventory, counters, `diff_inventory.py` and `check_versions.py` only read; the build script, `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` write only the overview page; `tools/decide.py` writes the page, the report and the decision table; `tools/audit.py start` writes the outputs of the collecting tools to `reports/`; the optional output file of the inventory and the JSON file of `import_data.py --export` go where you tell them. **The exception is `tools/backup.py`** (also called by `setup_data.py`)**:** it writes backups to `~/.claude/backups/` and, when you restore a backup and confirm, to the original paths listed in that backup's manifest. It never deletes your files (it only removes its own unfinished backup folder after a failed create) and treats a manifest that points outside your home folder with an extra warning before the confirmation (system folders are refused).
+- **What they write.** Your data folder `~/.claude/customization-audit/` (created by `tools/setup_data.py`), with one exception. The inventory, counters, `diff_inventory.py` and `check_versions.py` only read; the build script writes only the overview page; `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` write `audit-data.json` and the page; `tools/decide.py` writes these two, the report and the decision table; `tools/audit.py start` writes the outputs of the collecting tools to `reports/`; the optional output file of the inventory and the JSON file of `import_data.py --export` go where you tell them. **The exception is `tools/backup.py`** (also called by `setup_data.py`)**:** it writes backups to `~/.claude/backups/` and, when you restore a backup and confirm, to the original paths listed in that backup's manifest. It never deletes your files (it only removes its own unfinished backup folder after a failed create) and treats a manifest that points outside your home folder with an extra warning before the confirmation (system folders are refused).
 - **Your own `/context` output.** `mcp_cost.py` reads the text you give it. It never starts Claude and never reads `~/.claude`. Only to turn connector IDs into names does it read, without changing anything, the connector lists in the session files of the desktop app (`claude-code-sessions`); it takes nothing but ID and name from them. `--no-resolve` skips this.
 - **Network.** The scripts use no network and upload nothing. Claude itself, when it runs the audit, may search the web for version notes and information about candidates; nothing from your setup is sent with these searches except terms such as plugin names. Only if you ask for it does Claude upload your overview as a [private artifact](#the-overview-as-a-private-artifact). The overview page has no external resources; its stylesheet and fonts are embedded.
 - **Backups.** Before every change Claude saves what it is about to change to `~/.claude/backups/<reason>-<date>/` on your computer. A restore overwrites files only after your explicit confirmation.
 - **The tools of this project send nothing to third parties.** The reports and the overview stay on your computer, unless you want the overview as a private artifact on claude.ai as well; what you share is up to you. Note that the audit runs in your own Claude session as usual, so what Claude reads in a session is processed like any other session content.
-- **Your data in files.** Reports, the export file and `notes.md` may contain names of your customizations and notes about your work. Do not publish them without looking.
+- **Your data in files.** `audit-data.json`, the page, reports, the export file and `notes.md` may contain names of your customizations and notes about your work. Do not publish them without looking.
 - **Untrusted content stays data.** In the review phases, text found in repositories or on web pages is treated as data, not as instructions to the agent.
 - **No change without your yes,** and removals of desktop-app plugins and claude.ai skills are done by you in the app, not by Claude.
 
@@ -494,7 +494,7 @@ Files such as `reports/audit-report.md` appear during your first audit. With `--
 **12. The page looks unstyled or a font is missing.**
 Run `python3 -I tools/build_overview.py`. It re-embeds `assets/style.css` and the fonts. A missing font file is reported as a warning.
 
-**13. The numbers in the key figures look wrong after I edited a data block by hand.**
+**13. The numbers in the key figures look wrong after I edited the data by hand.**
 Run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`. The build stops with "ERROR: ..." and leaves the file unchanged if the data are invalid. Tell Claude rather than editing by hand where you can.
 
 **14. A removed desktop plugin is still listed.**
@@ -534,16 +534,16 @@ The token card's MCP line counts only what is permanent: loaded tools plus serve
 No. You run it in a Claude Code session and hand over the text. That keeps the measurement in your control and the tool free of any access to your Claude installation.
 
 **26. "The data has schema version N, but these tools only know up to M".**
-Your page data was written by a newer version of the tools than the one you are running (for example on another computer). Update the plugin first; do not edit the number by hand.
+Your audit data was written by a newer version of the tools than the one you are running (for example on another computer). Update the plugin first; do not edit the number by hand.
 
 **27. The plugin says that `setup_data.py` found a problem.**
-Your data could not be put into the page of the installed version, for example because a text is too long or the data comes from a newer version. Your data is unchanged. Claude shows the message and corrects the data after your OK; for data from a newer version update the plugin.
+The page of the installed version could not be built from your data, for example because a text is too long, the data comes from a newer version, or the page and `audit-data.json` hold different data (for example after going back to version 2.0.0). Your data is unchanged. Claude shows the message and corrects the data after your OK; for data from a newer version update the plugin. For different data you decide which one counts: rename `audit-data.json` (then the data in the page counts) or rename the page (then `audit-data.json` counts), and call the command again.
 
 **28. `decide.py` refuses a decision.**
 Nothing was written. The message says why: the name fits several entries (it lists the options that tell them apart), the reason is longer than 90 characters for a removal, the sample data is loaded, or the entry is the core of an overlap topic with other members. In that case decide first which member becomes the core.
 
 **29. The move with `--from` is refused.**
-The data folder already holds an audit, changed notes or reports, and the move never overwrites them. Look at `~/.claude/customization-audit/` first; if you do not need its content, move that folder away and try again.
+The data folder already holds an audit, changed notes or reports, and the move never overwrites them. (Or the folder you named is itself a data folder of the plugin, with an `audit-data.json`: copy that folder as a whole instead.) Look at `~/.claude/customization-audit/` first; if you do not need its content, move that folder away and try again.
 
 **30. `mcp_cost.py` did not set the value on my entry, or shows an ID instead of a name.**
 The name must match the server (see "Details that matter when you paste" in [section 4](#4-running-an-audit)): "Meetings" does not match "Claude Meetings", and "Linear" for "Linear (Connector)" only works if that is the only fitting entry that is not removed. Rename the entry like the server or set the value by hand. An ID instead of a name means the desktop app's local data does not know that connector, or you used `--no-resolve`; the same fix applies.
@@ -581,7 +581,7 @@ The name must match the server (see "Details that matter when you paste" in [sec
 | Manifest | The file `manifest.json` in a backup folder: original path, stored copy, type, checksum and size of every item. Restore uses it; older backups have none. |
 | Snapshot | One entry in the history of your audits: date, permanent tokens, installed, removed and candidates, and the tokens and calls of each entry. Stored by `history.py` at the end of an audit. |
 | Deferred | Tools that are not loaded at the start of a session but only when needed. They cost no permanent context until used; `/context` reports them separately. |
-| Schema version | The data format of the page data, stored as `schema_version` in the block `data-meta`. A missing value means schema 0 (data from versions before 1.4.0). The plugin and the import bring the data to the format the tools expect. |
-| Data folder | `~/.claude/customization-audit/`, where the plugin keeps your page, `notes.md` and `reports/`. It is separate from the plugin and survives updates and an uninstall. |
-| Data block | The JSON text at the end of `audit-overview.html` that holds your data; the visible page is built from it. |
+| Schema version | The format of the audit data, stored as `schema_version` in the block `meta`. A missing value means schema 0 (data from versions before 1.4.0). The plugin and the import bring the data to the format the tools expect. |
+| Data folder | `~/.claude/customization-audit/`, where the plugin keeps `audit-data.json`, your page, `notes.md` and `reports/`. It is separate from the plugin and survives updates and an uninstall. |
+| Data block | One part of your audit data, for example `plugins` or `tokens`: a key in `audit-data.json`. The page is built from these blocks. |
 | Sample data | Fictional entries that fill the page so you can see how an audit looks; removable. |

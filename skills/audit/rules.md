@@ -12,6 +12,7 @@ The guides in `<plugin>/docs/` use short paths, as if tools and data were in one
 | `docs/`, `examples/`, `assets/` | the folder of the same name in `<plugin>` |
 | `reports/`, `<workdir>` | `<data>/reports/` |
 | `audit-overview.html`, "the page" | `<data>/audit-overview.html` |
+| "the data", "data block" | `<data>/audit-data.json` |
 | `notes.md` | `<data>/notes.md` |
 
 **Always pass the absolute path of the page.** Without it the tools use the page inside the plugin. Put paths in quotes.
@@ -31,14 +32,14 @@ The guides in `<plugin>/docs/` use short paths, as if tools and data were in one
 
 Sub-agents know neither folder nor mapping: write the absolute paths into every brief.
 
-**On the page only the data blocks are yours to change** (`<script type="application/json" id="data-...">`). Everything else on it is replaced by `setup_data.py` at the next call, after a backup. If `setup_data.py` ends with exit code 1, show the message, correct the data only after the user agrees, and run it again.
+**By hand you change only `<data>/audit-data.json`,** then build and check the page. It is one JSON object; a block that the guides or messages call `data-<name>` is the key `<name>` there. The tools find it next to the page, so they still get the path of the page. The page itself is only the result: `setup_data.py` replaces it at the next call, after a backup, and its own data blocks stay empty. If `setup_data.py` ends with exit code 1, show the message, correct the data only after the user agrees, and run it again.
 
 ## Working rules
 
 1. **No change without explicit consent.** List first, explain, ask, then act.
 2. **Explanations follow `docs/explanation-template.md`,** one package at a time, then wait for the answer.
 3. **Sub-agents with the smallest fitting model** (small for mechanical work, mid-size for judgement), in parallel where independent; briefs in `docs/agent-briefs.md`. At the end an **independent quality gate** by a separate agent.
-4. **After each decision** run `decide.py` once: it changes the row on the page, sets the "As of" date, builds and checks the page, adds the line to the report and updates the table in `notes.md`. It only records and never uninstalls anything: run it for `remove` and `disable` after the change was made and checked. Give the reason in English with `--reason` and in German with `--reason-de` if you know both, otherwise only `--reason`. If it refuses, nothing was written: follow its message. A decided entry leaves the list "Clean-up candidates" (`discussed` becomes true, also for claude.ai skills). Measured token values stay manual work.
+4. **After each decision** run `decide.py` once: it changes the row in the data, sets the "As of" date, builds and checks the page, adds the line to the report and updates the table in `notes.md`. It only records and never uninstalls anything: run it for `remove` and `disable` after the change was made and checked. Give the reason in English with `--reason` and in German with `--reason-de` if you know both, otherwise only `--reason`. If it refuses, nothing was written: follow its message. A decided entry leaves the list "Clean-up candidates" (`discussed` becomes true, also for claude.ai skills). Measured token values stay manual work.
 5. **Log every other change** (update, configuration, tidying) as a line in the last section "Changes made" of `<data>/reports/audit-report.md`; the heading stays English in every report.
 6. **Back up before every change:** run `backup.py create <reason> <paths>` first (goes to `~/.claude/backups/<reason>-<date>/` with a manifest); check the result after every change. `backup.py restore` asks the user for a confirmation: never pass `--yes` and never answer that question yourself. Old backup folders without a manifest are restored by hand.
 7. **Measure, don't guess.** Count or measure numbers (tokens are about characters divided by 3.7); mark estimates as estimates.
@@ -50,7 +51,7 @@ Sub-agents know neither folder nor mapping: write the absolute paths into every 
 12. **After an audit** (numbers final, check passed) run `history.py snapshot`.
 13. **Write decisions down immediately** (rule 4), status and open items in `<data>/notes.md`, not only in the chat. Present a customization listed there again only if something changed (new version, new finding, different usage).
 14. **This plugin is updated only with `claude plugin update customization-audit@customization-audit`,** and only on the user's request.
-15. **The overview as a private artifact: only after a question and a yes.** The local page stays the only source; the artifact is a copy of it. The section below is binding.
+15. **The overview as a private artifact: only after a question and a yes.** The local data stays the only source; the artifact is a copy of it. The section below is binding.
 
 ## The overview as a private artifact (optional)
 
@@ -67,12 +68,12 @@ Ask whether the overview should also be published (or updated) as a private arti
 
 **Before the first time** (no link in the notes) show this notice together with the question, translated into the user's language:
 
-> The whole page is then on claude.ai with all its data, also in its source text: your customizations (also removed ones), candidates, organizations, usage, token values, history, recommendations, security notes, open items and your own notes. The artifact is private at first; it can only be shared on claude.ai, by you. Deleting it there leaves the local page untouched. The link to `reports/` leads nowhere in the artifact, because the reports stay on your computer.
+> The whole page is then on claude.ai with all the data it shows: your customizations (also removed ones), candidates, organizations, usage, token values, history, recommendations, security notes, open items and your own notes. The artifact is private at first; it can only be shared on claude.ai, by you. Deleting it there leaves the local page untouched. The link to `reports/` leads nowhere in the artifact, because the reports stay on your computer.
 
 **How:**
 
 1. Sample data is never published. If `sample_data.py status` reports sample data, do not ask; if the user asks for it, decline and say why.
-2. Publish `<data>/audit-overview.html` unchanged and completely. Do not shorten it and do not write a page of your own.
+2. Publish `<data>/audit-overview.html` unchanged and completely; it shows all your data. Never publish `<data>/audit-data.json`. Do not shorten it and do not write a page of your own.
 3. The link stands in `<data>/notes.md`, section "Status and open items", as exactly one line `Artifact: <link>`. Add it after the first time.
 4. If the line is there, update that artifact and do not create a second one: read its current state first (version, who can see it), then publish the new version to the same link.
 5. If the artifact is shared, or the tool does not tell who can see it, say so before the update, and update only after a yes that was given knowing this.

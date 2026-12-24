@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Moves audit data into audit-overview.html, or writes the data of the page out to a file.
+"""Moves audit data into the overview, or writes its data out to a file.
 
 Usage:  python3 -I tools/import_data.py <file.json> [--replace] [path-to-html]
         python3 -I tools/import_data.py --export <file.json> [--force] [path-to-html]
         python3 -I tools/import_data.py -h       # this text (reads nothing)
         Default page: ../audit-overview.html (relative to this script).
 
+The data of a page is in audit-data.json next to it; only if that file does not exist, in the data blocks of the page.
+
 import   Reads <file.json> (same shape as examples/sample-data.json: the ten blocks meta, plugins,
          claudeai-skills, mcp, builtin, candidates, overlaps, open-items, tokens, history; a missing block is
          treated as empty, unknown keys are errors; meta.schema_version missing = schema 0, migrated to the
-         current one by tools/schema.py, a newer one than the tools know is an error). First writes the blocks into a temporary copy of the
-         page and builds it there; any schema error is reported and nothing is touched. Then writes the
-         blocks into the page and runs tools/build_overview.py. Refuses (page unchanged) if the page
+         current one by tools/schema.py, a newer one than the tools know is an error). First builds a temporary copy of the page
+         with the new data; any schema error is reported and nothing is touched. Then writes the
+         data and runs tools/build_overview.py. Refuses (nothing changed) if the page
          already holds data, sample or real, unless --replace is given. <file.json> is never modified.
---export Writes the current data blocks of the page to <file.json> in the same format (backup, or moving
-         your data to another computer). Refuses to overwrite the page itself (also through
+--export Writes the current data to <file.json> in the same format (backup, or moving
+         your data to another computer). Refuses to write to the page or to a file named audit-data.json (also through
          a symlink or with different letter case) and refuses to overwrite an existing file unless --force
          is given. The build uses the folder assets/ next to the page, or the one next to tools/.
 
@@ -47,11 +49,6 @@ SD = load_sample_tools()
 SCHEMA = SD.SCHEMA
 BLOCKS = SD.BLOCKS
 EMPTY = SD.EMPTY
-
-
-def read_page(path):
-    with open(path, encoding="utf-8", newline="") as f:
-        return f.read()
 
 
 def holds_data(blocks):
@@ -97,13 +94,14 @@ def find_assets(page_path):
     return None
 
 
-def validate(page_path, html, values):
+def validate(page_path, values):
     """Builds the new data into a temporary copy of the page (with its assets); returns the builder result."""
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(find_assets(page_path), os.path.join(tmp, "assets"))
         copy = os.path.join(tmp, "audit-overview.html")
-        with open(copy, "w", encoding="utf-8", newline="") as f:
-            f.write(SD.write_blocks(html, values))
+        shutil.copyfile(page_path, copy)
+        target, text = SD.changed_source(page_path, values)
+        SD.write_text(os.path.join(tmp, SD.DATA) if target == SD.data_path(page_path) else copy, text)
         return build(copy)
 
 
@@ -136,28 +134,21 @@ def do_import(src, page, replace):
         print("ERROR: the folder assets/ is missing, both next to the page and next to tools/ (it holds the styles and "
               "fonts the build needs). Nothing was changed. Reinstall the plugin.", file=sys.stderr)
         return 1
-    html = read_page(page)
-    blocks = SD.read_blocks(html)
+    blocks = SD.load_blocks(page)
     if holds_data(blocks) and not replace:
         print("ERROR: the page already holds data (sample or your own). Nothing was changed.\n"
               "Use --replace to overwrite it. Tip: save the current data first with\n"
               "  python3 -I tools/import_data.py --export backup.json", file=sys.stderr)
         return 1
     values = load_input(src)
-    res = validate(page, html, values)
+    res = validate(page, values)
     if res.returncode != 0:
         print("ERROR: the data does not fit the schema; nothing was changed.\n" + res.stdout.strip() + res.stderr.strip(),
               file=sys.stderr)
         return 1
-    new = SD.write_blocks(html, values)
-    with open(page, "w", encoding="utf-8", newline="") as f:
-        f.write(new)
-    res = build(page)
-    if res.returncode != 0:
-        with open(page, "w", encoding="utf-8", newline="") as f:
-            f.write(html)
-        print("ERROR: the build failed; the page was restored.\n" + res.stdout.strip() + res.stderr.strip(),
-              file=sys.stderr)
+    rc, out = SD.save_blocks(page, values)
+    if rc != 0:
+        print("ERROR: the build failed; the page was restored.\n" + out, file=sys.stderr)
         return 1
     print("Imported %s into %s" % (src, page))
     for label, n, extra in counts(values):
@@ -179,13 +170,14 @@ def same_file(a, b):
 
 
 def do_export(dest, page, force=False):
-    if same_file(dest, page):
-        print("ERROR: the export file must not be the page itself.", file=sys.stderr)
+    data = SD.data_path(page)
+    if same_file(dest, page) or same_file(dest, data) or os.path.basename(dest).lower() == SD.DATA:
+        print("ERROR: the export file must not be the page itself or a file named %s." % SD.DATA, file=sys.stderr)
         return 1
     if os.path.lexists(dest) and not force:
         print("ERROR: %s already exists. Nothing was written. Use --force to overwrite it." % dest, file=sys.stderr)
         return 1
-    blocks = SD.read_blocks(read_page(page))
+    blocks = SD.load_blocks(page)
     blocks = SCHEMA.migrate(blocks, SCHEMA.version_of(blocks))  # always written with schema_version
     with open(dest, "w", encoding="utf-8", newline="\n") as f:
         json.dump(blocks, f, ensure_ascii=False, indent=2)

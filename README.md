@@ -45,7 +45,7 @@ Start a new Claude Code session in any folder and type:
 | `/customization-audit:audit-decide <customization> <decision>` | Records a decision in the page, the report and your notes. |
 | `/customization-audit:audit-status` | Shows how old the last audit is, what changed since then and what is open. Writes nothing. |
 
-Your data is in `~/.claude/customization-audit/`: the page `audit-overview.html`, your decisions and status in `notes.md`, and `reports/`. It stays there when the plugin is updated or removed.
+Your data is in `~/.claude/customization-audit/`: the audit data `audit-data.json`, the page `audit-overview.html` built from it, your decisions and status in `notes.md`, and `reports/`. It stays there when the plugin is updated or removed.
 
 **Update:** `claude plugin marketplace update customization-audit`, then `claude plugin update customization-audit@customization-audit`. The next `/customization-audit:audit` brings your page to the new version (with a backup first).
 
@@ -84,14 +84,14 @@ The tools only read local files. The plugin writes your data to `~/.claude/custo
 
 | Path | Content |
 |---|---|
-| `audit-overview.html` | The overview page (generated parts plus your data) |
+| `audit-overview.html` | Template of the overview page; your own page and your data are in your data folder |
 | `.claude-plugin/`, `skills/` | The plugin: manifest, marketplace entry and the three commands with their rules |
 | `CLAUDE.md` | Notes for developing the plugin (the rules of an audit are in `skills/audit/rules.md`) |
 | `docs/manual.md` | User manual: reading the page, audits, decisions, candidates, updating, export and import, FAQ |
 | `docs/getting-started.md` | Set up and run the first audit |
 | `docs/review-guide.md` | The audit method |
 | `docs/explanation-template.md` | Fixed structure of each explanation of a customization |
-| `docs/overview-structure.md` | How the page is built, data blocks, rebuild and check |
+| `docs/overview-structure.md` | How the page is built, the audit data, rebuild and check |
 | `docs/agent-briefs.md` | Reusable briefs for sub-agents |
 | `tools/` | Python scripts, see the table below |
 | `assets/` | Stylesheet and fonts of the overview page |
@@ -117,14 +117,14 @@ All scripts are in `tools/`, use only the Python standard library and are starte
 | `count_mcp_usage.py` | nothing | Counts calls per MCP server in your session transcripts. |
 | `diff_inventory.py` | nothing | Shows what changed since the last audit: new, gone, status, token change. |
 | `check_versions.py` | nothing | Offline version check of local plugins against the local marketplace copies. |
-| `mcp_cost.py` | the page, with `--write` | Reads the text of your own `/context` run and measures the context cost of MCP servers; reads connector names from the desktop app's session files (read-only). |
-| `history.py` | the page | Appends a snapshot of your key numbers; `list` shows them. |
+| `mcp_cost.py` | `audit-data.json` and the page, with `--write` | Reads the text of your own `/context` run and measures the context cost of MCP servers; reads connector names from the desktop app's session files (read-only). |
+| `history.py` | `audit-data.json` and the page | Appends a snapshot of your key numbers; `list` shows them. |
 | `backup.py` | `~/.claude/backups/`; on restore the original paths | Backs up files before a change (symlinks are stored as links), lists backups, restores them after confirmation (backups of folders outside your home folder only after an extra warning and confirmation; system folders are refused). |
-| `build_overview.py` | the page | Rebuilds the generated parts of `audit-overview.html` from its data. |
+| `build_overview.py` | the page | Rebuilds the generated parts of `audit-overview.html` from `audit-data.json`. |
 | `check_overview.py` | nothing | Verifies the page (15 checks, plus one more with `--inventory`), including the documentation of the tools. |
-| `sample_data.py` | the page | Loads, removes or reports the fictional sample data. |
+| `sample_data.py` | `audit-data.json` and the page | Loads, removes or reports the fictional sample data. |
 | `setup_data.py` | `~/.claude/customization-audit/`; backup through `backup.py` | Creates or refreshes the data folder of the plugin; `--from <folder>` takes over the data of an older copy, `--where` prints the path. |
-| `import_data.py` | the page; with `--export` a JSON file you name | Imports audit data from a JSON file or exports it. `--export` refuses to overwrite an existing file unless you add `--force`. |
+| `import_data.py` | `audit-data.json` and the page; with `--export` a JSON file you name | Imports audit data from a JSON file or exports it. `--export` refuses to overwrite an existing file unless you add `--force`. |
 | `update.py` | nothing | Only for older copies: says how to move to the plugin. |
 | `selftest.py` | temporary folder | Runs every tool against a fake home folder. |
 

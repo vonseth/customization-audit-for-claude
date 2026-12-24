@@ -33,9 +33,9 @@ Then start a new Claude Code session (desktop app: Code tab; command line: `clau
 /customization-audit:audit
 ```
 
-On the first call this creates your data folder `~/.claude/customization-audit/` with the overview page `audit-overview.html`, your notes `notes.md` and the folder `reports/`. Claude asks you once whether you want to see the sample overview first or start the first audit. The sample is described in [step 3](#3-the-sample-data), what happens during an audit in [step 5](#5-what-happens-next).
+On the first call this creates your data folder `~/.claude/customization-audit/` with your audit data `audit-data.json`, the overview page `audit-overview.html` built from it, your notes `notes.md` and the folder `reports/`. Claude asks you once whether you want to see the sample overview first or start the first audit. The sample is described in [step 3](#3-the-sample-data), what happens during an audit in [step 5](#5-what-happens-next).
 
-- **You already have an older copy of the project with data?** Call `/customization-audit:audit --from <folder of the old copy>` once. It takes over the page data, your decisions and status from `CLAUDE.md` and your reports. The old folder is only read.
+- **You already have an older copy of the project with data?** Call `/customization-audit:audit --from <folder of the old copy>` once. It takes over the audit data, your decisions and status from `CLAUDE.md` and your reports. The old folder is only read.
 - **Later:** `/customization-audit:audit-status` shows how old the last audit is and what changed; `/customization-audit:audit-decide <customization> <decision>` records a decision.
 - **Commands in the guides:** you do not type the `python3 -I tools/...` commands yourself; Claude runs them for you with the right paths.
 
@@ -71,7 +71,7 @@ Open `audit-overview.html` in your browser (double-click the file). It is in `~/
 
 ## 6. Update the overview afterwards
 
-After each decision Claude updates the matching data block in `audit-overview.html` and runs:
+After each decision Claude updates the matching entry in `audit-data.json` and runs:
 
 ```text
 python3 -I tools/build_overview.py

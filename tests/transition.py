@@ -38,7 +38,8 @@ def snap(folder):
 
 
 def blocks(root):
-    return sud.strip_version(sud.read_blocks_lenient(SD, sud.rd(root / "audit-overview.html")))
+    """The data of a copy (in the page) or of a data folder (in audit-data.json)."""
+    return sud.strip_version(sud.read_data(SD, root / "audit-overview.html"))
 
 
 def one(work, tag, zip_path, version, with_data):
@@ -92,6 +93,8 @@ def one(work, tag, zip_path, version, with_data):
                        env=dict(env, CUSTOMIZATION_AUDIT_HOME=str(home2)), capture_output=True, text=True)
     moved = home2 / ".claude" / "customization-audit"
     assert p.returncode == 0, (name, p.stdout + p.stderr)
+    assert not (root / "audit-data.json").exists() and (moved / "audit-data.json").is_file(), name
+    assert sud.read_blocks(SD, sud.rd(moved / "audit-overview.html"), moved) == SD.EMPTY, name
     assert blocks(moved) == old_blocks and all(t in sud.rd(moved / "notes.md") for t in MINE.values()), name
     assert (moved / "reports" / "audit-report.md").read_text() == "my report\n" and snap(root) == after, name
 

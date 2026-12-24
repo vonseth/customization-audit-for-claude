@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Keeps the history of your audits (the data-history block of audit-overview.html).
+"""Keeps the history of your audits (the block "history" of the audit data).
 
 Usage:  python3 -I tools/history.py snapshot [--date YYYY-MM-DD] [--note TEXT] [--replace] [path-to-html]
         python3 -I tools/history.py list [path-to-html]
-        Default page: ../audit-overview.html (relative to this script).
+        Default page: ../audit-overview.html (relative to this script). Its data is in audit-data.json next to it;
+        only if that file does not exist, in the data blocks of the page.
 
 snapshot  Appends the current numbers of the page as one snapshot and rebuilds the page:
             tokens      = data-tokens "now"
@@ -25,43 +26,28 @@ If the build fails, the page is restored. Standard library only.
 """
 import datetime
 import importlib.util
-import json
 import os
 import re
-import subprocess
 import sys
 
 sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 HERE = os.path.dirname(os.path.abspath(__file__))
-BUILDER = os.path.join(HERE, "build_overview.py")
-PATTERN = re.compile(r'(<script type="application/json" id="data-history">)(.*?)(</script>)', re.S)
-
-spec = importlib.util.spec_from_file_location("build_overview", BUILDER)
-bo = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(bo)
 
 
-def read(path):
-    with open(path, encoding="utf-8", newline="") as f:
-        return f.read()
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
+bo, sd = load("build_overview"), load("sample_data")
 
 
-def raw_history(html):
-    m = PATTERN.search(html)
-    if not m:
-        raise SystemExit("ERROR: JSON block #data-history not found in the page (page from an older version?).")
-    try:
-        value = json.loads(m.group(2))
-    except ValueError as e:
-        raise SystemExit("ERROR: JSON block #data-history is not valid JSON: %s" % e)
-    if not isinstance(value, list):
-        raise SystemExit("ERROR: JSON block #data-history must be a list.")
-    return value
+def history_of(blocks):
+    if not isinstance(blocks["history"], list):
+        raise SystemExit("ERROR: the data block history must be a list.")
+    return blocks["history"]
 
 
 def items(data):
@@ -81,13 +67,13 @@ def items(data):
     return out
 
 
-def current_numbers(html):
+def current_numbers(path):
     try:
-        data = bo.load_all(html)
+        data = bo.load_all(sd.read_text(path), path)
     except bo.Fail as e:
         raise SystemExit("ERROR: %s" % e)
     if not data["tokens"]:
-        raise SystemExit("ERROR: the page has no measured tokens (data-tokens is empty). Nothing was changed.")
+        raise SystemExit("ERROR: the page has no measured tokens (the data block tokens is empty). Nothing was changed.")
     pl = data["plugins"]
     snap = {"tokens": data["tokens"]["now"],
             "installed": sum(1 for r in pl if r["status"] != "removed"),
@@ -100,8 +86,8 @@ def current_numbers(html):
 
 
 def snapshot(path, date, note, replace):
-    html = read(path)
-    hist = raw_history(html)
+    blocks = sd.load_blocks(path)
+    hist = history_of(blocks)
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
         print("ERROR: --date must look like YYYY-MM-DD.", file=sys.stderr)
         return 1
@@ -120,16 +106,13 @@ def snapshot(path, date, note, replace):
         print("ERROR: %s is before the latest snapshot (%s). Nothing was changed." % (date, max(h.get("date", "") for h in rest)), file=sys.stderr)
         return 1
     snap = {"date": date}
-    snap.update(current_numbers(html))
+    snap.update(current_numbers(path))
     if note:
         snap["note"] = note
     new_hist = rest + [snap]
-    text = json.dumps(new_hist, ensure_ascii=False).replace("</", "<\\/")
-    write(path, PATTERN.sub(lambda m: m.group(1) + text + m.group(3), html, count=1))
-    res = subprocess.run([sys.executable, "-I", BUILDER, path], capture_output=True, text=True)
-    if res.returncode != 0:
-        write(path, html)
-        print("ERROR: the build failed; the page was restored.\n" + res.stdout.strip() + res.stderr.strip(), file=sys.stderr)
+    rc, out = sd.save_blocks(path, dict(blocks, history=new_hist))
+    if rc != 0:
+        print("ERROR: the build failed; the page was restored.\n" + out, file=sys.stderr)
         return 1
     print("Snapshot %s: %d tokens, %d installed, %d removed, %d candidates (%d snapshot%s in total)"
           % (date, snap["tokens"], snap["installed"], snap["removed"], snap["candidates"], len(new_hist),
@@ -138,7 +121,7 @@ def snapshot(path, date, note, replace):
 
 
 def listing(path):
-    hist = raw_history(read(path))
+    hist = history_of(sd.load_blocks(path))
     if not hist:
         print("No snapshots yet. Create one with: python3 -I tools/history.py snapshot")
         return 0
