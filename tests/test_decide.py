@@ -331,9 +331,10 @@ def test_table():
         "## Decisions (kept deliberately)\n\nNo table.\n\n| Customization | Decision | Date |\n|---|---|---|\n"
         "| alpha | Keep: x | %s |\n\n## Status and open items\n\nS\n" % TODAY)
 
-    # ZIP copy: the table is in CLAUDE.md, the markers stay
+    # older copy: the table is in CLAUDE.md, the markers stay
     d = folder()
-    rules = sud.rd(ROOT / "CLAUDE.md")
+    rules = "# Rules\n\n" + "\n".join("<!-- USER:START %s -->\n%s<!-- USER:END %s -->\n" % (n, sud.NOTES_SECTIONS[n], n)
+                                     for n in sud.USER_SECTIONS)
     (d / "CLAUDE.md").write_bytes(rules.encode("utf-8"))
     ok(d, "alpha", "keep", "--reason", "x")
     before, after = rules.splitlines(), text(d, "CLAUDE.md").splitlines()

@@ -11,5 +11,5 @@ reports/*.tsv
 /reports/mcp_usage.txt
 # personal decisions, written by tools/decide.py
 /notes.md
-# backup pointer written by tools/update.py
+# backup pointer written by the updater of versions 1.4.0 to 1.8.0, read by tools/update.py
 .update-state.json

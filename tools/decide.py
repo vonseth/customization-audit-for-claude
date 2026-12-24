@@ -31,7 +31,7 @@ What is written, all or nothing:
      with remove also the overlap topic it belongs to, and today's date as "As of"; then the page is built
      and checked. Token values stay as they are: measure them again after remove and disable.
   2. reports/audit-report.md: a line at the end of the last section "Changes made"
-  3. the table "Decisions (kept deliberately)" in notes.md (in a ZIP copy without notes.md: in CLAUDE.md):
+  3. the table "Decisions (kept deliberately)" in notes.md (in an older copy without notes.md: in CLAUDE.md):
      keep adds or replaces the row, remove and disable delete it
 If building or checking fails, all files are put back.
 
@@ -298,7 +298,7 @@ def decide(a):
     notes = folder / "notes.md"
     rules = folder / "CLAUDE.md"
     if not notes.exists() and rules.is_file() and HEAD in rd(rules).splitlines():
-        notes = rules  # ZIP copy: the table is still in CLAUDE.md
+        notes = rules  # older copy: the table is still in CLAUDE.md
     sud.no_link(page, report, notes)
 
     for text in (a.reason, a.reason_de):

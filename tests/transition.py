@@ -4,11 +4,13 @@
 
 Needs a git checkout with the tags below, so its name does not match test_*.py. For every tag, once without and
 once with an existing data folder of the plugin: unpack the tag, load sample data, write own text into the USER
-sections, `update.py apply <zip of the new state> --yes`, compare, `rollback --yes`, compare. Everything happens
+sections, `update.py apply <zip of the new state> --yes`, compare, then go back with the command that the new
+update.py prints (`backup.py restore`), compare, and move the updated copy into the plugin. Everything happens
 in throw-away copies with a fake home (CUSTOMIZATION_AUDIT_HOME); only there is --yes allowed. No network."""
 import concurrent.futures
 import io
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -20,7 +22,7 @@ ROOT = Path(os.path.dirname(os.path.abspath(__file__))).parent
 sys.path.insert(0, str(ROOT / "tools"))
 import setup_data as sud  # noqa: E402
 
-TAGS = ["v1.4.0", "v1.4.3", "93d8e60"]  # the last one is 1.5.0, which has no tag
+TAGS = ["v1.4.0", "v1.4.3", "93d8e60", "v1.8.0"]  # 93d8e60 is 1.5.0, which has no tag
 REF = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
 SD = sud.load_modules(ROOT / "tools")
 MINE = {"decisions": "| my-plugin | keep, used daily | 2026-10-01 |", "status": "My own status text with an umlaut: Prüfung."}
@@ -83,12 +85,31 @@ def one(work, tag, zip_path, version, with_data):
     out = subprocess.run([sys.executable, "-I", "-B", str(root / "tests" / "test_plugin.py")], capture_output=True, text=True)
     assert out.returncode == 0 and ("skipped" in out.stdout) == tag.startswith("v1.4"), (name, out.stdout + out.stderr)
 
-    tool("update.py", "rollback", "--yes")
-    assert snap(root) == before and snap(data) == before_data, name
+    # move the updated copy into a data folder of its own
+    home2 = base / "home2"
+    home2.mkdir()
+    p = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "tools" / "setup_data.py"), "--from", str(root)],
+                       env=dict(env, CUSTOMIZATION_AUDIT_HOME=str(home2)), capture_output=True, text=True)
+    moved = home2 / ".claude" / "customization-audit"
+    assert p.returncode == 0, (name, p.stdout + p.stderr)
+    assert blocks(moved) == old_blocks and all(t in sud.rd(moved / "notes.md") for t in MINE.values()), name
+    assert (moved / "reports" / "audit-report.md").read_text() == "my report\n" and snap(root) == after, name
+
+    # the way back: update.py names the backup and the command; files added by the update stay
+    out = tool("update.py", "rollback", "--yes")
+    assert snap(root) == after, name
+    m = re.search(r"python3 -I tools/backup\.py restore (\S+)\n", out)
+    assert m and str(home / ".claude" / "backups" / m.group(1)) in out, (name, out)
+    tool("backup.py", "restore", m.group(1), "--yes")
+    back = snap(root)
+    assert {k: back.get(k) for k in before} == before and snap(data) == before_data, name
+    assert set(back) - set(before) == set(after) - set(before), name
     return name
 
 
 def main():
+    if len(sys.argv) < 2 and git("status", "--porcelain").strip():
+        sys.exit("transition: uncommitted changes; commit them first or name a commit or tree")
     version = git("show", REF + ":VERSION").decode().strip()
     with tempfile.TemporaryDirectory(prefix="audit-transition-") as tmp:
         work = Path(tmp).resolve()

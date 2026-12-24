@@ -4,7 +4,7 @@
 
 ## How to read paths in the guides
 
-The guides in `<plugin>/docs/` are written for a copy of the project in one folder. Here the data is separate. This mapping is binding for every guide and brief:
+The guides in `<plugin>/docs/` use short paths, as if tools and data were in one folder. This mapping is binding for every guide and brief:
 
 | In a guide | Here |
 |---|---|
@@ -12,8 +12,7 @@ The guides in `<plugin>/docs/` are written for a copy of the project in one fold
 | `docs/`, `examples/`, `assets/` | the folder of the same name in `<plugin>` |
 | `reports/`, `<workdir>` | `<data>/reports/` |
 | `audit-overview.html`, "the page" | `<data>/audit-overview.html` |
-| decisions and status in `CLAUDE.md` | `<data>/notes.md` |
-| `tools/update.py` | does not apply, see rule 14 |
+| `notes.md` | `<data>/notes.md` |
 
 **Always pass the absolute path of the page.** Without it the tools use the page inside the plugin. Put paths in quotes.
 
@@ -50,7 +49,7 @@ Sub-agents know neither folder nor mapping: write the absolute paths into every 
 11. **MCP cost only from the user's pasted `/context` output.** Never run `/context` yourself. Ask the user to run it in a new Claude Code session, expand "MCP tools" and paste the text or a file, then run `mcp_cost.py`. Permanent = loaded MCP tools + server instructions; deferred only on demand; per-server totals cannot be split. Connector IDs (UUIDs) are resolved to names from the desktop app's local session files; `--no-resolve` skips this.
 12. **After an audit** (numbers final, check passed) run `history.py snapshot`.
 13. **Write decisions down immediately** (rule 4), status and open items in `<data>/notes.md`, not only in the chat. Present a customization listed there again only if something changed (new version, new finding, different usage).
-14. **This plugin is updated only with `claude plugin update customization-audit@customization-audit`,** and only on the user's request. Never run `tools/update.py` here, also where a guide mentions it: it belongs to ZIP copies and would replace files inside the plugin folder.
+14. **This plugin is updated only with `claude plugin update customization-audit@customization-audit`,** and only on the user's request.
 15. **The overview as a private artifact: only after a question and a yes.** The local page stays the only source; the artifact is a copy of it. The section below is binding.
 
 ## The overview as a private artifact (optional)

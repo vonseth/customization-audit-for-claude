@@ -14,7 +14,7 @@ import   Reads <file.json> (same shape as examples/sample-data.json: the ten blo
          blocks into the page and runs tools/build_overview.py. Refuses (page unchanged) if the page
          already holds data, sample or real, unless --replace is given. <file.json> is never modified.
 --export Writes the current data blocks of the page to <file.json> in the same format (backup, or moving
-         your data to a newer download of the project). Refuses to overwrite the page itself (also through
+         your data to another computer). Refuses to overwrite the page itself (also through
          a symlink or with different letter case) and refuses to overwrite an existing file unless --force
          is given. The build uses the folder assets/ next to the page, or the one next to tools/.
 
@@ -134,7 +134,7 @@ def do_import(src, page, replace):
         return 1
     if find_assets(page) is None:
         print("ERROR: the folder assets/ is missing, both next to the page and next to tools/ (it holds the styles and "
-              "fonts the build needs). Nothing was changed. Restore it from the project download.", file=sys.stderr)
+              "fonts the build needs). Nothing was changed. Reinstall the plugin.", file=sys.stderr)
         return 1
     html = read_page(page)
     blocks = SD.read_blocks(html)

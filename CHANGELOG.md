@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2.0.0 – 2026-12-24
+
+The project is now only a plugin. Copies of the project folder ("ZIP copies") are no longer updated.
+
+**If you use such a copy:** install the plugin and call `/customization-audit:audit --from <folder of the copy>` once. This takes over the page data, your decisions and status and your reports from a copy of any version; the old folder is only read. If you use a git checkout, do not run `git pull` first: move the data from the folder as it is. A copy that updates itself to 2.0.0 keeps its data and its own `CLAUDE.md` sections.
+
+### Changed
+
+- `update.py` no longer updates anything and uses no network. Every call says how to move to the plugin; after an earlier update it also names the backup and the command to restore it. No tool of the project uses the network any more.
+- `CLAUDE.md` holds only notes for developing the plugin. The rules of an audit are in `skills/audit/rules.md`, your decisions and status in `notes.md`.
+- README, guides, manual and the help on the page describe only the plugin and the move from an older copy.
+- Tests: `test_update.py` checks the new `update.py`; the tests of the data format are now in `test_setup_data.py`; `transition.py` checks the way back with `backup.py restore`.
+
+### Removed
+
+- `update.py check`, `apply`, `rollback` and `migrate`, and with them the environment variable `GITHUB_TOKEN`.
+
 ## 1.8.0 – 2026-12-24
 
 ### Added

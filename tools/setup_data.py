@@ -34,7 +34,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-sys.dont_write_bytecode = True  # leave no __pycache__ folders behind in the plugin or in an updated copy
+sys.dont_write_bytecode = True  # leave no __pycache__ folders behind in the plugin
 HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, str(HERE))
 import backup  # noqa: E402
@@ -76,7 +76,7 @@ class Stop(Exception):
     """A refusal or failure with a message for the user (exit 1)."""
 
 
-# ---------------------------------------------------------------- shared with tools/update.py
+# ---------------------------------------------------------------- reading older copies
 
 def extract_user_sections(text):
     """name -> raw text between the markers; old copies: found by heading. Returns (sections, how)."""

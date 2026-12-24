@@ -34,7 +34,7 @@ data-meta   object
   sample         bool   true = the page holds fictional sample data (tools/sample_data.py); a bilingual
                         notice is shown at the top of the page (default false)
   schema_version int    data format version (tools/schema.py, currently 2); a missing value means data from
-                        before 1.4.0 (tools/import_data.py and tools/update.py migrate it); a higher number than
+                        before 1.4.0 (tools/import_data.py and tools/setup_data.py migrate it); a higher number than
                         the tools know is an error
   usage_period   object {"from": date, "to": date}   optional, the period in which the calls of usage_count were
                         counted (line PERIOD of tools/count_usage.py)
@@ -525,7 +525,7 @@ def check_schema_version(v):
         raise Fail("data-meta, key schema_version: integer >= 1 expected")
     if v > sch.CURRENT:
         raise Fail("data-meta, key schema_version: %d is newer than these tools understand (%d); "
-                   "update the plugin or this copy of the project first" % (v, sch.CURRENT))
+                   "update the plugin first" % (v, sch.CURRENT))
     return v
 
 

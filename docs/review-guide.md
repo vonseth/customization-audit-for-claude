@@ -1,8 +1,8 @@
 # Review guide
 
-How an audit works, so you can repeat it every few months in the same scope and the same form. To start one, type `/customization-audit:audit` (plugin). In a ZIP copy tell Claude: "Run the audit following docs/review-guide.md."
+How an audit works, so you can repeat it every few months in the same scope and the same form. To start one, type `/customization-audit:audit`.
 
-**Paths in this guide** are written for a ZIP copy, where everything lies in one folder. With the plugin the mapping in [skills/audit/rules.md](../skills/audit/rules.md) applies: the tools lie in the plugin folder; the page, `reports/` and `notes.md` (your decisions and status, in a ZIP copy in `CLAUDE.md`) lie in the data folder `~/.claude/customization-audit/`, and every tool gets the absolute path of the page. There only the data blocks of the page are changed; everything else on it is replaced by `tools/setup_data.py` at the next call, with a backup.
+**Paths in this guide** are shortened. The mapping in [skills/audit/rules.md](../skills/audit/rules.md) applies: the tools lie in the plugin folder; the page, `reports/` and `notes.md` (your decisions and status) lie in the data folder `~/.claude/customization-audit/`, and every tool gets the absolute path of the page. Only the data blocks of the page are changed; everything else on it is replaced by `tools/setup_data.py` at the next call, with a backup.
 
 ## Purpose
 
@@ -22,7 +22,7 @@ How an audit works, so you can repeat it every few months in the same scope and 
 - **Smallest fitting model for sub-agents:** a small model for mechanical work (counting, pattern search, collecting), a mid-size model for judgement (security, overlaps, wording). Run independent agents in parallel.
 - **Independent quality gate** at the end: a separate agent checks the report against the raw data.
 - **One explanation per item**, in the fixed structure of [explanation-template.md](explanation-template.md), and wait for your answer.
-- **Document continuously:** every decision goes into the files right away (data block, report, `notes.md` or `CLAUDE.md`).
+- **Document continuously:** every decision goes into the files right away (data block, report, `notes.md`).
 
 ## Where customizations live
 
@@ -48,8 +48,6 @@ The desktop-app data folder:
 ## Phases
 
 ### Phase 1: Changes since the last audit and inventory (Claude, a few minutes)
-
-ZIP copy only (the plugin is updated with `claude plugin update`): optionally, before an audit, ask whether a newer version of this project exists: `python3 -I tools/update.py check` (read-only; the only tool that uses the network). Apply an update only on your request (`update.py apply`, with its own confirmation and backup); never in the middle of an audit.
 
 Start with one command (Claude adds `--session <id>` with the id of the running session if it is known):
 
@@ -137,7 +135,7 @@ A separate agent checks the report against the inventory, the partial reports an
 
 ### Phase 5: One-by-one discussion
 
-One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the section "Clean-up candidates" of the page from top to bottom, then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `notes.md` (ZIP copy: `CLAUDE.md`) and are shown again only if something changed (new version, new finding, different usage).
+One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the section "Clean-up candidates" of the page from top to bottom, then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `notes.md` and are shown again only if something changed (new version, new finding, different usage).
 
 ### Phase 6: Changes (only after approval)
 
@@ -156,9 +154,9 @@ After every decision, one command:
 python3 -I tools/decide.py <name> keep|remove|disable --reason "<reason>" [--reason-de "<reason>"]
 ```
 
-It changes the row on the page, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in `reports/audit-report.md` and updates the table "Decisions (kept deliberately)" in `notes.md` (ZIP copy: `CLAUDE.md`). If something does not fit, it writes nothing and says why. It changes only the documentation, never an installed customization: for `remove` and `disable` make the change first (phase 6), check it, then record it. Update the measured token values by hand.
+It changes the row on the page, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in `reports/audit-report.md` and updates the table "Decisions (kept deliberately)" in `notes.md`. If something does not fit, it writes nothing and says why. It changes only the documentation, never an installed customization: for `remove` and `disable` make the change first (phase 6), check it, then record it. Update the measured token values by hand.
 
-Other changes (new entries, updates, corrections): edit the data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md` (ZIP copy: `CLAUDE.md`).
+Other changes (new entries, updates, corrections): edit the data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md`.
 
 Enter the counts as `usage_count` per entry (counting rule in phase 2) and the period as `usage_period` in `data-meta`; they feed the section "Clean-up candidates" and the snapshot.
 
@@ -166,7 +164,7 @@ When the numbers of the page are final, store the snapshot for the history: `pyt
 
 Before you call an audit finished, run `python3 -I tools/check_overview.py --strict --inventory reports/inventory.tsv` (inventory written with `python3 -I tools/inventory.py reports/inventory.tsv`). If the inventory lists installed items that the page does not show yet, this check fails on purpose until every one of them is recorded. It reports outdated content (missing files, references to removed items, deviating values, too-long fields); update everything it reports. Texts maintained by hand (open items, group notes, documentation table, glossary) should then be read against the actual state by a mid-size agent.
 
-**Optional: the overview as a private artifact.** Directly after `history.py snapshot` and after `check_overview.py` has passed again, Claude asks once whether the overview should also be published (or updated) as a private artifact on claude.ai. It asks only if the session has a tool for this; without a snapshot there is no question, without a yes nothing is published, and sample data is never published. The full rule, with the notice before the first time, is in [skills/audit/rules.md](../skills/audit/rules.md#the-overview-as-a-private-artifact-optional). The link is kept as the line `Artifact: <link>` under "Status and open items" in `notes.md` (ZIP copy: `CLAUDE.md`).
+**Optional: the overview as a private artifact.** Directly after `history.py snapshot` and after `check_overview.py` has passed again, Claude asks once whether the overview should also be published (or updated) as a private artifact on claude.ai. It asks only if the session has a tool for this; without a snapshot there is no question, without a yes nothing is published, and sample data is never published. The full rule, with the notice before the first time, is in [skills/audit/rules.md](../skills/audit/rules.md#the-overview-as-a-private-artifact-optional). The link is kept as the line `Artifact: <link>` under "Status and open items" in `notes.md`.
 
 ## Pitfalls worth knowing
 

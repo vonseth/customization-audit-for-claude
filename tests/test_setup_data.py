@@ -258,4 +258,51 @@ before = real.read_bytes()
 rc, out, err = run(h)
 assert rc == 1 and "symbolic link" in err and page.is_symlink() and real.read_bytes() == before
 
+# ---- data format (schema_version): old data is stamped, newer or invalid data is refused, a page keeps the number
+SCH = SD.SCHEMA
+assert SAMPLE["meta"]["schema_version"] == SCH.CURRENT and SCH.version_of({"meta": {"as_of": None}}) == 0
+assert SCH.migrate({"meta": {"as_of": None}}, 0)["meta"]["schema_version"] == 2
+for bad, text in ((SCH.CURRENT + 1, "newer version"), (-1, "invalid schema_version"), (True, "invalid schema_version"),
+                  ("1", "invalid schema_version"), (1.5, "invalid schema_version")):
+    try:
+        sud.migrated(SD, {"meta": {"schema_version": bad}})
+        raise AssertionError("accepted: %r" % (bad,))
+    except sud.Stop as e:
+        assert text in str(e), (bad, e)
+
+copy = W / "schema"
+shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(".git", "__pycache__", ".DS_Store", ".update-state.json"))
+page = copy / "audit-overview.html"
+
+
+def tool(script, *args):
+    p = subprocess.run([sys.executable, "-I", "-B", str(copy / "tools" / script)] + [str(a) for a in args],
+                       capture_output=True, text=True, cwd=str(copy))
+    return p.returncode, p.stdout + p.stderr
+
+
+(copy / "none.json").write_text("{}", encoding="utf-8")
+assert tool("import_data.py", "none.json", "--replace")[0] == 0     # empty, whatever the real page holds
+text = page.read_text(encoding="utf-8")
+assert '"schema_version": 2' in text
+page.write_text(text.replace('"schema_version": 2', '"schema_version": 99'), encoding="utf-8")
+rc, out = tool("build_overview.py")
+assert rc == 1 and "newer than these tools" in out, out
+page.write_text(text.replace(', "schema_version": 2', ""), encoding="utf-8")      # data without a version
+assert tool("build_overview.py")[0] == 0 and tool("check_overview.py")[0] == 0
+(copy / "old.json").write_text(json.dumps(dict(SAMPLE, meta={"as_of": "2026-01-15", "sample": True})), encoding="utf-8")
+assert tool("import_data.py", "old.json", "--replace")[0] == 0
+assert '"schema_version": 2' in page.read_text(encoding="utf-8"), "import must migrate to the current format"
+assert tool("import_data.py", "--export", "new.json")[0] == 0
+assert json.loads((copy / "new.json").read_text(encoding="utf-8"))["meta"]["schema_version"] == 2
+assert tool("sample_data.py", "remove")[0] == 0                      # a page with only the version stamp is "empty"
+assert tool("sample_data.py", "load")[0] == 0 and tool("sample_data.py", "remove")[0] == 0
+
+# ---- sections of an old CLAUDE.md with Windows line endings: one by its markers, one by its heading
+crlf = ("# T\r\n<!-- USER:START decisions -->\r\nmine\r\nline2\r\n<!-- USER:END decisions -->\r\nrest\r\n"
+        "## Status and open items\r\nmy status\r\n\r\n## Next\r\n")
+sections, how = sud.extract_user_sections(crlf)
+assert how == {"decisions": "markers", "status": "heading"} and sections["decisions"] == "mine\r\nline2\r\n", (sections, how)
+assert sections["status"] == "## Status and open items\r\nmy status\r\n\r\n", sections
+
 print("test_setup_data: OK")

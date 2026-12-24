@@ -1,6 +1,6 @@
 """Data format version of the audit data and its migrations (standard library only).
 
-Not meant to be run directly; build_overview.py, sample_data.py, import_data.py and update.py load it by file
+Not meant to be run directly; build_overview.py, sample_data.py and import_data.py load it by file
 path (python3 -I has no import path to this folder).
 
 data-meta carries the optional integer "schema_version". A missing value means schema 0 (data written by
