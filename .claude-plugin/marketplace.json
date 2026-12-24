@@ -1,0 +1,12 @@
+{
+  "name": "customization-audit",
+  "owner": { "name": "vonseth" },
+  "description": "Marketplace of the plugin customization-audit (unofficial, not affiliated with Anthropic).",
+  "plugins": [
+    {
+      "name": "customization-audit",
+      "source": "./",
+      "description": "Audit and tidy your Claude customizations: plugins, skills and MCP servers."
+    }
+  ]
+}

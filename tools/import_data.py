@@ -16,7 +16,7 @@ import   Reads <file.json> (same shape as examples/sample-data.json: the ten blo
 --export Writes the current data blocks of the page to <file.json> in the same format (backup, or moving
          your data to a newer download of the project). Refuses to overwrite the page itself (also through
          a symlink or with different letter case) and refuses to overwrite an existing file unless --force
-         is given. The page needs its sibling folder assets/ for an import (it is used to build the page).
+         is given. The build uses the folder assets/ next to the page, or the one next to tools/.
 
 Errors go to stderr: exit 1 = refused or failed (nothing changed), exit 2 = usage error, exit 0 = ok.
 
@@ -88,10 +88,18 @@ def build(path):
     return subprocess.run([sys.executable, "-I", BUILDER, path], capture_output=True, text=True)
 
 
+def find_assets(page_path):
+    """assets/ next to the page, else next to tools/ (as in build_overview.py); None if neither exists."""
+    for base in (os.path.dirname(page_path), os.path.dirname(HERE)):
+        if os.path.isdir(os.path.join(base, "assets")):
+            return os.path.join(base, "assets")
+    return None
+
+
 def validate(page_path, html, values):
     """Builds the new data into a temporary copy of the page (with its assets); returns the builder result."""
     with tempfile.TemporaryDirectory() as tmp:
-        shutil.copytree(os.path.join(os.path.dirname(page_path), "assets"), os.path.join(tmp, "assets"))
+        shutil.copytree(find_assets(page_path), os.path.join(tmp, "assets"))
         copy = os.path.join(tmp, "audit-overview.html")
         with open(copy, "w", encoding="utf-8", newline="") as f:
             f.write(SD.write_blocks(html, values))
@@ -120,13 +128,12 @@ def counts(values):
 
 
 def do_import(src, page, replace):
-    assets = os.path.join(os.path.dirname(page), "assets")
     if not os.path.isfile(page):
         print("ERROR: the page %s was not found. Nothing was changed." % page, file=sys.stderr)
         return 1
-    if not os.path.isdir(assets):
-        print("ERROR: the folder %s next to the page is missing (it holds the styles and fonts the build needs). "
-              "Nothing was changed. Restore it from the project download." % assets, file=sys.stderr)
+    if find_assets(page) is None:
+        print("ERROR: the folder assets/ is missing, both next to the page and next to tools/ (it holds the styles and "
+              "fonts the build needs). Nothing was changed. Restore it from the project download.", file=sys.stderr)
         return 1
     html = read_page(page)
     blocks = SD.read_blocks(html)

@@ -18,7 +18,30 @@ If Python is missing:
 - **Windows:** install from <https://www.python.org/downloads/>; tick "Add python.exe to PATH" in the installer, or use the `py -3` launcher.
 - **Linux:** use your package manager, for example `sudo apt install python3`.
 
-## 2. Download the project
+## 2. Install the plugin
+
+In the terminal:
+
+```text
+claude plugin marketplace add vonseth/customization-audit-for-claude
+claude plugin install customization-audit@customization-audit
+```
+
+Then start a new Claude Code session (desktop app: Code tab; command line: `claude`) in any folder and type:
+
+```text
+/customization-audit:audit
+```
+
+On the first call this creates your data folder `~/.claude/customization-audit/` with the overview page `audit-overview.html`, your notes `notes.md` and the folder `reports/`. Claude asks you once whether you want to see the sample overview first or start the first audit. The sample is described in [step 4](#about-the-sample-data), what happens during an audit in [step 7](#7-what-happens-next).
+
+- **You already have a ZIP copy with data?** Call `/customization-audit:audit --from <folder of the old copy>` once. It takes over the page data, your decisions and status from `CLAUDE.md` and your reports. The old folder is only read.
+- **Later:** `/customization-audit:audit-status` shows how old the last audit is and what changed; `/customization-audit:audit-decide <customization> <decision>` records a decision.
+- **Commands in the guides:** you do not type the `python3 -I tools/...` commands yourself; Claude runs them for you with the right paths.
+
+Steps 3, 4 (except the sample data) and 6 are only for a **ZIP copy**, the older way without the plugin. Version 1.5.0 supports both; version 2.0.0 will drop the ZIP copy.
+
+### ZIP copy instead of the plugin
 
 Either:
 
@@ -30,12 +53,12 @@ Or with git: `git clone https://github.com/vonseth/customization-audit-for-claud
 
 Keep the folder: your overview page, reports and decisions will live in it. The file `VERSION` shows which version you have. From 1.4.0 on, use `python3 -I tools/update.py check` and `apply` for later updates (see [Updating in the manual](manual.md#updating-to-a-new-version)); you do not need to download again by hand.
 
-## 3. Open the folder in Claude Code
+## 3. ZIP copy: open the folder in Claude Code
 
 - **Desktop app:** open the Code tab and choose the project folder.
 - **Command line:** `cd` into the folder and run `claude`.
 
-## 4. Say hello
+## 4. ZIP copy: say hello
 
 Type, for example:
 
@@ -74,9 +97,9 @@ The import checks the file against the schema first (in a temporary copy) and ch
 
 ## 5. Open the overview page
 
-Open `audit-overview.html` in your browser (double-click the file). The key figures are at the top; click an entry in the list to see its details and the recommendation. The page shows English or German depending on your browser language; the DE | EN toggle in the top bar switches it.
+Open `audit-overview.html` in your browser (double-click the file). With the plugin it is in `~/.claude/customization-audit/`; Claude can open it for you. The key figures are at the top; click an entry in the list to see its details and the recommendation. The page shows English or German depending on your browser language; the DE | EN toggle in the top bar switches it.
 
-## 6. Run your first real audit
+## 6. ZIP copy: run your first real audit
 
 Tell Claude:
 
@@ -112,6 +135,8 @@ When the audit is finished, Claude stores a snapshot of the key numbers for the 
 | Problem | What to do |
 |---|---|
 | `python3: command not found` | Install Python (step 1). On Windows try `py -3` instead of `python3`. |
+| `/customization-audit:audit` is unknown | Start a new session after the installation. `claude plugin list` must show `customization-audit@customization-audit` as enabled. |
+| `setup_data.py` reports a problem with the data of the page | Nothing was changed. Claude shows the message and corrects the data after your OK. |
 | What is `-I`? | It starts Python in isolated mode, so no stray files in the folder can be loaded by accident. Keep it. |
 | Desktop-app plugins or claude.ai skills are not listed on Linux | Expected: on Linux only `~/.claude` is scanned, the desktop-app data is not. |
 | Desktop-app data not found on Windows | The folder location is taken from the official documentation but untested. Tell Claude what you see; the tools skip missing folders with a note and continue. |

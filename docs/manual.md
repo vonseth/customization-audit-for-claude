@@ -45,7 +45,34 @@ The result is one overview page, `audit-overview.html`, and a running report in 
 
 ## 2. Installation and first start
 
-The full walkthrough is in [getting started](getting-started.md). In short:
+The full walkthrough is in [getting started](getting-started.md). In short, with the plugin (Python 3.9 or newer is needed):
+
+```text
+claude plugin marketplace add vonseth/customization-audit-for-claude
+claude plugin install customization-audit@customization-audit
+```
+
+Start a new session in any folder and type `/customization-audit:audit`. The three commands:
+
+- **`/customization-audit:audit`** creates your data folder on the first call and runs the audit. Add a wish to do only that, for example `/customization-audit:audit are there new versions of my customizations?` Where this manual says "Say: ...", put the sentence behind this command.
+- **`/customization-audit:audit-decide <customization> <decision>`** records a decision.
+- **`/customization-audit:audit-status`** shows the age of the last audit, what changed and what is open. It writes nothing.
+
+The commands start only when you type them, and their rules load only then. `claude plugin details customization-audit` estimates about 120 tokens per session for their three short descriptions.
+
+**Your data** lies in `~/.claude/customization-audit/`: the page `audit-overview.html`, `notes.md` (decisions and status) and `reports/`. It survives updates and an uninstall of the plugin. On the page only the data blocks belong to you; Claude changes nothing else there.
+
+**Commands and paths in this manual** are written for a ZIP copy. With the plugin Claude runs the same tools from the plugin folder on your data folder.
+
+### Moving from a ZIP copy to the plugin
+
+```text
+/customization-audit:audit --from <folder of the old copy>
+```
+
+This takes over the page data, the decisions and the status from `CLAUDE.md` and the files in `reports/`, from a copy of any version. Other text of yours in `CLAUDE.md` is not taken over. The old folder is only read, and it stays where it is until you delete it. If the data folder already holds an audit, changed notes or reports, the move is refused and nothing changes; sample data is replaced.
+
+### ZIP copy (until version 2.0.0)
 
 1. **Python.** You need Python 3.9 or newer (standard library only; nothing to install with pip). Check with `python3 --version`. On Windows the command may be `py -3 --version`.
 2. **Download.** Open <https://github.com/vonseth/customization-audit-for-claude/releases/latest>, download **Source code (zip)** and unzip it somewhere you will find again. Or, if you know git: `git clone https://github.com/vonseth/customization-audit-for-claude.git`. Keep the folder: your overview page, reports and decisions live in it.
@@ -84,7 +111,7 @@ The first command runs in the old copy, the second in the new one (adjust the pa
 
 ### Your first real audit
 
-When the page is empty (or the sample is removed), tell Claude: "Run the audit following docs/review-guide.md." What happens then is described in [section 4](#4-running-an-audit).
+When the page is empty (or the sample is removed), tell Claude: "Run the audit following docs/review-guide.md." (plugin: `/customization-audit:audit`). What happens then is described in [section 4](#4-running-an-audit).
 
 ---
 
@@ -198,7 +225,7 @@ A collapsible section "How do I use the audit?" with plain-language examples of 
 
 ### Footer
 
-A note on the usage column, the author, the optional support link, the license and "Not affiliated with Anthropic". The candidate links and the support link are the only external links on the page.
+A note on the usage column, the author, the optional support link, the license and "Not affiliated with Anthropic". The candidate links, the links to the files of this project on GitHub and the support link are the only external links on the page.
 
 ---
 
@@ -206,7 +233,7 @@ A note on the usage column, the author, the optional support link, the license a
 
 This is what you experience. The method behind it is in the [review guide](review-guide.md).
 
-**You say:** "Run the audit following docs/review-guide.md."
+**You type:** `/customization-audit:audit` (ZIP copy: say "Run the audit following docs/review-guide.md.")
 
 **Then Claude, without changing anything:**
 
@@ -251,7 +278,7 @@ The result appears in the MCP line of the token card and, per server, as "Contex
 - **Some steps are yours.** Desktop-app plugins and claude.ai skills are removed by you in the Claude app; Claude tells you where to click and then checks that it worked ([section 5](#where-removal-happens)).
 - **Effect from the next session.** Changes apply when you start a new session. Test a changed plugin in a new session.
 
-**After every decision** Claude updates your data, rebuilds and checks the overview page, adds a line to "Changes made" in the report, and writes your decision into `CLAUDE.md`, so that nothing lives only in the chat.
+**After every decision** Claude updates your data, rebuilds and checks the overview page, adds a line to "Changes made" in the report, and writes your decision into `notes.md` (ZIP copy: `CLAUDE.md`), so that nothing lives only in the chat.
 
 **When the audit is finished,** Claude stores a snapshot of the key numbers with `python3 -I tools/history.py snapshot` ([section 6](#history-of-your-audits)).
 
@@ -310,7 +337,7 @@ Things to keep in mind:
 
 ### When to re-check
 
-Run the audit again every few months, in the same scope and form. Say: "Run the audit following docs/review-guide.md." Each run adds a new section to the running report, includes a version check, and shows items you already decided on only if something changed. Do a short check whenever you install several things at once, or when your sessions suddenly feel slower or more crowded.
+Run the audit again every few months, in the same scope and form. `/customization-audit:audit-status` tells you how old the last one is and what changed; there is no automatic reminder. Start it with `/customization-audit:audit` (ZIP copy: "Run the audit following docs/review-guide.md."). Each run adds a new section to the running report, includes a version check, and shows items you already decided on only if something changed. Do a short check whenever you install several things at once, or when your sessions suddenly feel slower or more crowded.
 
 Check for new versions at any time: "Are there new versions of my customizations?" Claude runs the offline check for local plugins (`check_versions.py`), looks at desktop plugins and claude.ai skills separately, names what changed and updates only when you ask. "What changed since the last audit?" runs `diff_inventory.py`.
 
@@ -340,7 +367,7 @@ python3 -I tools/backup.py restore <folder-name>
 - **list** and **show** tell you what exists and what a backup holds. Backups made before version 1.3.0 have no manifest; they are listed as "no manifest (restore by hand)". They are still valid copies, but you or Claude have to copy the files back yourself.
 - **restore** first prints what would be written or overwritten (and which originals differ from the backup), then asks "Restore these N items? [y/N]". **Only "y" or "yes" proceeds.** Claude does not answer that question for you; it comes to you. Before anything is overwritten the current files are saved in a safety backup with the reason `before-restore`, and afterwards the checksums of the restored files are verified. Before anything is written, the stored files are checked against the manifest checksums; a damaged backup is refused. Nothing is deleted; files that are not in the manifest stay as they are. Symlinks are stored as links. A manifest that points outside your home folder (symlinks are resolved) is restored only after an extra warning before the confirmation; system folders are always refused. A path that is itself a symlink (for example a linked skill folder) is stored as the link only, not the content it points to.
 
-This is the only place where a tool of this project writes outside the project folder ([section 7](#7-security-and-privacy)).
+Backups are written outside the data folder and outside a ZIP copy ([section 7](#7-security-and-privacy)).
 
 ### Installing something new
 
@@ -389,6 +416,10 @@ Allowed values for `kind`: `connector`, `mcp-server`, `plugin`, `skill`, `other`
 
 ### Updating to a new version
 
+**Plugin:** `claude plugin marketplace update customization-audit`, then `claude plugin update customization-audit@customization-audit`. The next `/customization-audit:audit` puts your data into the page of the new version; if the page changes, a backup is made first (reason `before-setup`). `tools/update.py` is never used there.
+
+**ZIP copy:** the rest of this section.
+
 Copies of version 1.3.0 or older do not contain `update.py` yet. For the first move, download the latest release (1.4.0 or newer) and use the manual path (export in the old copy, import in the new one, then copy `reports/` and your `CLAUDE.md` decisions by hand). From 1.4.0 on, `update.py` does this for you.
 
 `tools/update.py` brings your copy to the newest release without losing your data. Run it only when you want to update; Claude runs it only on your request and never answers its confirmation question for you.
@@ -402,7 +433,7 @@ python3 -I tools/update.py apply
 - **`apply`** downloads the latest release and shows a preview: which managed files are replaced, added or removed, what is kept, and which extra files of yours it found. You confirm with "y". Then it makes a **full backup** of the project folder (with `backup.py`, reason `before-update-<old>-to-<new>`), replaces the managed files, carries over your page data (migrated to the current data format) and your `CLAUDE.md` sections, builds the page and runs the checks and the self-test. If anything fails, the backup is restored automatically. The name of the backup is written to `.update-state.json`.
 - **Offline:** download the release ZIP in a browser and run `python3 -I tools/update.py apply <release.zip>`. No network is used.
 - **`rollback`** restores the project folder from the backup of the last update, after a confirmation and a safety backup of the current state. The preview lists the files created since the update that will be removed, so reports and data created since the update are reverted too.
-- **Git users:** an update refuses to run in a git checkout. Run `git pull`, then `python3 -I tools/update.py migrate`. It only migrates the data format of the page and adds the markers to `CLAUDE.md`; no files are replaced. It backs up those two files first.
+- **Git users:** an update refuses to run in a git checkout. Run `git pull`, then `python3 -I tools/update.py migrate`. It only migrates the data format of the page and adds the markers to `CLAUDE.md`; no files are replaced. If your page conflicts with the new one during the pull, export your data first, take the new page and import the data again; an old page template fails the check of a newer version. It backs up those two files first.
 - **Private repository:** set the environment variable `GITHUB_TOKEN` to a token that can read the repository. It is sent only to api.github.com and never printed. Without it, a private repository answers "not found".
 
 **What is replaced** (managed files): `tools/`, `tests/`, `assets/`, `docs/`, `examples/`, `README.md`, `LICENSE`, `CHANGELOG.md`, `DESIGN.md`, `VERSION`, `.gitignore`, the generated parts of `audit-overview.html` and the rules part of `CLAUDE.md`.
@@ -457,7 +488,7 @@ The import file is never modified. Exporting and importing again gives a byte-id
 ## 7. Security and privacy
 
 - **What the tools read.** Only local files: `~/.claude` (plugins, settings, your skills and agents, session transcripts, history) and the Claude desktop app's data folder (plugin lists, claude.ai skills). The usage counters read your transcripts and report names and numbers only, never the contents.
-- **What they write.** Inside this project folder only, with one exception. The inventory, counters, `diff_inventory.py` and `check_versions.py` only read; the build script, `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` write only the overview page; the optional output file of the inventory and the JSON file of `import_data.py --export` go where you tell them. **The exception is `tools/backup.py`** (which `update.py` also calls for its full backup before an update; `update.py` itself writes only inside the project folder)**:** it writes backups to `~/.claude/backups/` and, when you restore a backup and confirm, to the original paths listed in that backup's manifest. It never deletes your files (it only removes its own unfinished backup folder after a failed create) and treats a manifest that points outside your home folder with an extra warning before the confirmation (system folders are refused).
+- **What they write.** With the plugin your data folder `~/.claude/customization-audit/` (created by `tools/setup_data.py`), in a ZIP copy the project folder, with one exception. The inventory, counters, `diff_inventory.py` and `check_versions.py` only read; the build script, `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` write only the overview page; the optional output file of the inventory and the JSON file of `import_data.py --export` go where you tell them. **The exception is `tools/backup.py`** (which `update.py` also calls for its full backup before an update; `update.py` itself writes only inside the project folder)**:** it writes backups to `~/.claude/backups/` and, when you restore a backup and confirm, to the original paths listed in that backup's manifest. It never deletes your files (it only removes its own unfinished backup folder after a failed create) and treats a manifest that points outside your home folder with an extra warning before the confirmation (system folders are refused).
 - **Your own `/context` output.** `mcp_cost.py` reads the text you give it. It never starts Claude and never reads `~/.claude`. Only to turn connector IDs into names does it read, without changing anything, the connector lists in the session files of the desktop app (`claude-code-sessions`); it takes nothing but ID and name from them. `--no-resolve` skips this.
 - **Network.** Only `tools/update.py` uses the network, and only when you run `check` or `apply` without a ZIP file: read-only GET requests to api.github.com for the latest release of this project and the download of that release. Nothing is uploaded. A `GITHUB_TOKEN` (private repositories) goes only to api.github.com. All other scripts use no network. Claude itself, when it runs the audit, may search the web for version notes and information about candidates; nothing from your setup is sent except search terms such as plugin names. The overview page has no external resources; its stylesheet and fonts are embedded.
 - **Backups.** Before every change Claude saves what it is about to change to `~/.claude/backups/<reason>-<date>/` on your computer. A restore overwrites files only after your explicit confirmation.
@@ -545,22 +576,28 @@ The token card's MCP line counts only what is permanent: loaded tools plus serve
 **25. Can Claude run `/context` for me?**
 No. You run it in a Claude Code session and hand over the text. That keeps the measurement in your control and the tool free of any access to your Claude installation.
 
-**26. `update.py check` says I seem to be offline.**
+**26. ZIP copy: `update.py check` says I seem to be offline.**
 The tool could not reach api.github.com (no network, a proxy or firewall, or GitHub is down). Nothing was changed. Try again later, or download the release ZIP in a browser and run `python3 -I tools/update.py apply <release.zip>`.
 
-**27. `update.py check` reports "not found" (404) for the repository.**
+**27. ZIP copy: `update.py check` reports "not found" (404) for the repository.**
 If the repository is private, GitHub answers 404 without a token. Set the environment variable `GITHUB_TOKEN` to a token that can read it, then run the command again.
 
-**28. I edited a documentation file and the update replaced it.**
+**28. ZIP copy: I edited a documentation file and the update replaced it.**
 Files in the managed folders (and `README.md`, `CHANGELOG.md` and so on) are replaced on purpose. Your copy is in the backup named in the output (and in `.update-state.json`), under `~/.claude/backups/`. Put your own notes into your `CLAUDE.md` sections between the USER markers or into files outside the managed folders; those survive.
 
-**29. How do I undo an update?**
+**29. ZIP copy: how do I undo an update?**
 Run `python3 -I tools/update.py rollback`. It shows what will be restored, asks for confirmation, makes a safety backup of the current state first and restores the project folder from the backup of the last update.
 
 **30. "The data has schema version N, but these tools only know up to M".**
-Your page data was written by a newer version of the tools than the one you are running (for example after copying a page from a newer copy). Update the tools first with `python3 -I tools/update.py check` and `apply`; do not edit the number by hand.
+Your page data was written by a newer version of the tools than the one you are running (for example after copying a page from a newer copy). Update the plugin first (ZIP copy: `python3 -I tools/update.py check` and `apply`); do not edit the number by hand.
 
-**31. `mcp_cost.py` did not set the value on my entry, or shows an ID instead of a name.**
+**31. The plugin says that `setup_data.py` found a problem.**
+Your data could not be put into the page of the installed version, for example because a text is too long or the data comes from a newer version. Your data is unchanged. Claude shows the message and corrects the data after your OK; for data from a newer version update the plugin.
+
+**32. The move with `--from` is refused.**
+The data folder already holds an audit, changed notes or reports, and the move never overwrites them. Look at `~/.claude/customization-audit/` first; if you do not need its content, move that folder away and try again.
+
+**33. `mcp_cost.py` did not set the value on my entry, or shows an ID instead of a name.**
 The name must match the server (see "Details that matter when you paste" in [section 4](#4-running-an-audit)): "Meetings" does not match "Claude Meetings", and "Linear" for "Linear (Connector)" only works if that is the only fitting entry that is not removed. Rename the entry like the server or set the value by hand. An ID instead of a name means the desktop app's local data does not know that connector, or you used `--no-resolve`; the same fix applies.
 
 ---
@@ -597,7 +634,8 @@ The name must match the server (see "Details that matter when you paste" in [sec
 | Snapshot | One entry in the history of your audits: date, permanent tokens, installed, removed and candidates. Stored by `history.py` at the end of an audit. |
 | Deferred | Tools that are not loaded at the start of a session but only when needed. They cost no permanent context until used; `/context` reports them separately. |
 | Schema version | The data format of the page data, stored as `schema_version` in the block `data-meta`. A missing value means schema 0 (data from versions before 1.4.0). Update, import and `migrate` bring the data to the format the tools expect. |
-| Managed files | The files an update replaces: the tool, test, asset, documentation and example folders, the top-level project files and the rules part of `CLAUDE.md`. Your reports, page data and USER sections are not managed. |
-| USER markers | The lines `<!-- USER:START name -->` and `<!-- USER:END name -->` in `CLAUDE.md`. What stands between them is yours; an update carries it over unchanged. Text outside the markers is replaced. |
+| Data folder | `~/.claude/customization-audit/`, where the plugin keeps your page, `notes.md` and `reports/`. It is separate from the plugin and survives updates and an uninstall. |
+| Managed files | ZIP copy: the files an update replaces: the tool, test, asset, documentation and example folders, the top-level project files and the rules part of `CLAUDE.md`. Your reports, page data and USER sections are not managed. |
+| USER markers | ZIP copy: the lines `<!-- USER:START name -->` and `<!-- USER:END name -->` in `CLAUDE.md`. What stands between them is yours; an update carries it over unchanged. Text outside the markers is replaced. |
 | Data block | The JSON text at the end of `audit-overview.html` that holds your data; the visible page is built from it. |
 | Sample data | Fictional entries that fill the page so you can see how an audit looks; removable. |

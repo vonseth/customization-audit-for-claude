@@ -40,6 +40,11 @@ def claude_dir():
     return home() / ".claude"
 
 
+def data_dir():
+    """Return the data folder of the plugin: page, notes.md and reports/ (created by tools/setup_data.py)."""
+    return claude_dir() / "customization-audit"
+
+
 def note(msg):
     """Print a short note to stderr."""
     print("note: " + msg, file=sys.stderr)

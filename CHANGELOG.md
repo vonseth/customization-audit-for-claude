@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.5.0 – 2026-12-24
+
+The project is now a plugin. ZIP copies still work and update to this version as before; version 2.0.0 will drop the ZIP way.
+
+### Added
+
+- **Plugin** `customization-audit` (marketplace of the same name in this repository) with three commands that work from any folder: `/customization-audit:audit`, `/customization-audit:audit-decide` and `/customization-audit:audit-status` (writes nothing). They start only by their slash command. The working rules load only when a command runs; `claude plugin details` projects about 120 tokens per session for the three descriptions.
+- **Data folder** `~/.claude/customization-audit/` with the page, `notes.md` (decisions and status) and `reports/`. It is separate from the plugin and survives updates and an uninstall.
+- `setup_data.py`: creates the data folder and brings its page to the installed version (built and checked in a temporary folder first, with a backup if something changes). `--from <folder>` takes over page data, decisions, status and reports from a copy of any version; the old folder is only read. `--where` prints the path.
+- Tests: `test_setup_data.py`, `test_plugin.py`, and `tests/transition.py`, which updates real 1.4.0 and 1.4.3 copies (needs the git tags; run before a release).
+
+### Changed
+
+- `build_overview.py`, `check_overview.py`, `import_data.py`: `assets/` and `VERSION` are taken from the folder of the page or, if they are not there, from the folder that holds `tools/`.
+- The page links to the files of the project in the GitHub repository, because they do not lie next to the page in the data folder; `reports/` stays relative. `check_overview.py` verifies this.
+- `update.py`: also replaces `.claude-plugin/` and `skills/` if the ZIP has them. The functions that read older copies moved to `setup_data.py`.
+- README, guides, manual and the help on the page describe the plugin first, then the move, then the ZIP copy.
+
 ## 1.4.3 – 2026-11-20
 
 ### Added

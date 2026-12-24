@@ -33,8 +33,8 @@ Commands:
             adds the USER markers to CLAUDE.md. No files are replaced. Backs up the two files first.
 
 Managed paths (replaced by an update): tools/ tests/ assets/ docs/ examples/ README.md LICENSE CHANGELOG.md
-DESIGN.md VERSION .gitignore, the page template audit-overview.html and the rules part of CLAUDE.md; .github/
-and .gitattributes if the ZIP has them. Kept: reports/, the sections between <!-- USER:START name --> and
+DESIGN.md VERSION .gitignore, the page template audit-overview.html and the rules part of CLAUDE.md; .github/,
+.gitattributes, .claude-plugin/ and skills/ if the ZIP has them. Kept: reports/, the sections between <!-- USER:START name --> and
 <!-- USER:END name --> in CLAUDE.md (old copies without markers: the sections "Decisions (kept deliberately)"
 and "Status and open items", found by heading), the data blocks of the page, and every other file.
 
@@ -45,7 +45,6 @@ Exit codes: 0 ok or nothing to do, 1 refused, cancelled, or failed (and restored
 Standard library only, Python 3.9+.
 """
 import datetime
-import importlib.util
 import json
 import os
 import re
@@ -64,6 +63,8 @@ sys.dont_write_bytecode = True  # an update must not leave __pycache__ folders b
 HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, str(HERE))
 import backup  # noqa: E402
+from setup_data import (MARK_RE, USER_SECTIONS, Stop, extract_user_sections, load_modules, migrated,  # noqa: E402
+                        read_blocks_lenient, strip_version)
 
 REPO = "vonseth/customization-audit-for-claude"
 API_LATEST = "https://api.github.com/repos/%s/releases/latest" % REPO
@@ -76,15 +77,9 @@ PAGE = "audit-overview.html"
 RULES = "CLAUDE.md"
 MANAGED_DIRS = ["tools", "tests", "assets", "docs", "examples"]
 MANAGED_FILES = ["README.md", "LICENSE", "CHANGELOG.md", "DESIGN.md", "VERSION", ".gitignore"]
-OPTIONAL_MANAGED = [".github", ".gitattributes"]  # replaced if the ZIP has them (zipballs leave them out), never deleted
+OPTIONAL_MANAGED = [".github", ".gitattributes", ".claude-plugin", "skills"]  # replaced if the ZIP has them (zipballs leave them out), never deleted
 KEPT_TOP = {"reports", ".git", STATE, ".DS_Store", "__pycache__"}
 NOISE = {"__pycache__", ".DS_Store"}
-USER_SECTIONS = {"decisions": "## Decisions (kept deliberately)", "status": "## Status and open items"}
-MARK_RE = r"<!-- USER:START (%s) -->\r?\n(.*?)<!-- USER:END \1 -->(?:\r?\n)?"
-
-
-class Stop(Exception):
-    """A refusal or failure with a message for the user (exit 1)."""
 
 
 # ---------------------------------------------------------------- network
@@ -244,22 +239,6 @@ def safe_extract(zip_path, dest):
 
 # ---------------------------------------------------------------- user sections of CLAUDE.md
 
-def extract_user_sections(text):
-    """name -> raw text between the markers; old copies: found by heading. Returns (sections, how)."""
-    found, how = {}, {}
-    for name in USER_SECTIONS:
-        m = re.search(MARK_RE % re.escape(name), text, re.S)
-        if m:
-            found[name], how[name] = m.group(2), "markers"
-            continue
-        head = USER_SECTIONS[name]
-        m = re.search(r"^%s[ \t]*\r?\n.*?(?=^## |\Z)" % re.escape(head), text, re.S | re.M)
-        if m:
-            eol = "\r\n" if "\r\n" in m.group(0) else "\n"
-            found[name], how[name] = m.group(0).rstrip("\r\n") + eol + eol, "heading"
-    return found, how
-
-
 def merge_user_sections(new_text, sections):
     """Puts the user's sections into the new CLAUDE.md (inside its markers; appended if it has none).
 
@@ -290,45 +269,6 @@ def add_markers(text):
             text = text[:m.start()] + "<!-- USER:START %s -->%s%s<!-- USER:END %s -->%s" % (
                 name, eol, sec if sec.endswith("\n") else sec + eol, name, eol) + text[m.end():]
     return text
-
-
-# ---------------------------------------------------------------- page data
-
-def load_modules(tools_dir):
-    """sample_data.py (block helpers) and its schema module of the given tools folder."""
-    spec = importlib.util.spec_from_file_location("sample_data_upd", str(Path(tools_dir) / "sample_data.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def read_blocks_lenient(sd, html):
-    """Data blocks of a page; a missing block (older version) is empty, broken JSON is an error."""
-    out = {}
-    for name in sd.BLOCKS:
-        m = sd.pattern(name).search(html)
-        if not m:
-            out[name] = sd.EMPTY[name]
-            continue
-        try:
-            out[name] = json.loads(m.group(2))
-        except ValueError as e:
-            raise Stop("data block #data-%s of the page is not valid JSON: %s" % (name, e))
-    return out
-
-
-def migrated(sd, blocks):
-    try:
-        return sd.SCHEMA.migrate(blocks, sd.SCHEMA.version_of(blocks))
-    except ValueError as e:
-        raise Stop(str(e))
-
-
-def strip_version(blocks):
-    b = dict(blocks)
-    if isinstance(b.get("meta"), dict):
-        b["meta"] = {k: v for k, v in b["meta"].items() if k != "schema_version"}
-    return b
 
 
 # ---------------------------------------------------------------- tools run

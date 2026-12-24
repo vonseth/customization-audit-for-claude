@@ -12,13 +12,14 @@ Checks (the expected values are computed from the JSON data blocks of the page):
   5  The generator is idempotent: tools/build_overview.py run on a copy reports "unchanged".
   6  Tag balance: opened and closed HTML elements match.
   7  No external resources: no <link>, no remote scripts, images, fonts, fetch(); the only https links are
-     the candidate links a.ni-link (one per listed candidate, only in the candidates group) and the
-     support link in the footer. CSS is embedded; url() in it only as embedded font (data:font/woff2).
+     the candidate links a.ni-link (one per listed candidate, only in the candidates group), the links to files
+     of this project in its GitHub repository and the support link in the footer. CSS is embedded; url() in it only as embedded font (data:font/woff2).
   8  Language frames: every <span lang="en"> has a <span lang="de"> sibling right after it (and the
      other way round); <html> has lang and the script sets data-lang.
   9  Jump bar: exactly five section links, all targets exist; every jump chip target exists.
- 10  Documentation table: all expected files are listed; every listed file or folder exists
-     (missing = WARNING; with --strict = FAIL).
+ 10  Documentation table: all expected files are listed; every listed file or folder exists: project files next to
+     tools/, reports/ next to the page (missing = WARNING; with --strict = FAIL). reports/ is the only relative link
+     of the page.
  11  Content rules: purpose / reason columns <= 90 characters, "responsible" <= 140, overlap reason <= 90
      (each language); exactly one core per overlap topic; overlap members are installed customizations;
      "replaceable_by" only for role replaceable; "overlaps_with" naming a removed customization (WARNING);
@@ -62,10 +63,11 @@ GROUPS = ["g-own", "g-desktop", "g-local", "g-claudeai", "g-mcp", "g-builtin", "
 COUNTED_TAGS = ["details", "summary", "section", "dl", "div", "table", "ul", "li", "p", "span", "h2", "h3", "h4", "a", "nav",
                 "button", "select", "footer", "header", "main", "thead", "tbody", "tr", "td", "th", "b", "i"]
 VOID = {"meta", "link", "br", "img", "input", "hr"}
-EXPECTED_DOCS = ["README.md", "CLAUDE.md", "CHANGELOG.md", "LICENSE", "DESIGN.md", "docs/getting-started.md",
+EXPECTED_DOCS = ["README.md", "CHANGELOG.md", "LICENSE", "DESIGN.md", "docs/getting-started.md",
                  "docs/review-guide.md", "docs/explanation-template.md", "docs/overview-structure.md",
-                 "docs/agent-briefs.md", "tools/", "examples/sample-data.json", "reports/"]
+                 "docs/agent-briefs.md", "tools", "examples/sample-data.json", "reports/"]
 SUPPORT_URL = "https://paypal.me/vonseth"
+FILE_URL = re.compile(re.escape(bo.REPO_URL) + r"/(?:blob|tree)/main/([^?#]+)$")  # project files: links to the repository
 
 
 def esc(s):
@@ -337,6 +339,8 @@ def check_external(text, tree, n_listed):
         if n.tag == "a" and a.get("href") == SUPPORT_URL and a.get("rel") == "noopener noreferrer":
             support += 1
             continue
+        if n.tag == "a" and FILE_URL.match(a.get("href") or "") and a.get("target") == "_blank" and a.get("rel") == "noopener noreferrer":
+            continue
         for k in ("src", "href", "action", "srcset", "data", "poster"):
             v = (a.get(k) or "").strip()
             if re.match(r"^(https?:)?//", v, re.I):
@@ -436,14 +440,19 @@ def check_docs(tree, base, strict):
         for c in n.children:
             walk(c)
     walk(doc)
+    linked = [m.group(1) for m in map(FILE_URL.match, hrefs) if m]
     for want in EXPECTED_DOCS:
-        if want not in hrefs:
+        if want not in (hrefs if want == "reports/" else linked):
             problems.append("documentation table does not list %s" % want)
-    for h in hrefs:
-        if h.startswith(("#", "http")):
-            continue
-        if not os.path.exists(os.path.join(base, h)):
-            (problems if strict else warns).append("listed but missing: %s" % h)
+    root = os.path.dirname(HERE)
+    missing = [h for h in linked if not os.path.exists(os.path.join(root, h))]
+    missing += [h for h in hrefs if not h.startswith(("#", "http")) and not os.path.exists(os.path.join(base, h))]
+    for h in missing:
+        (problems if strict else warns).append("listed but missing: %s" % h)
+    for n in tree.all:
+        h = n.attrs.get("href") or ""
+        if n.tag == "a" and h and not h.startswith(("#", "http")) and h != "reports/":
+            problems.append("relative link %s: only reports/ lies next to the page in every installation" % h)
     return problems, warns
 
 
@@ -502,12 +511,13 @@ def check_content(text, tree, data, base, strict):
     if not sub or sub.group(1) != "<!-- AUTO:ASOF:START -->%s<!-- AUTO:ASOF:END -->" % want:
         problems.append("the as-of line in the header does not match the data (date %s)" % iso)
     # fonts
-    css_path = os.path.join(base, "assets", "style.css")
+    assets = bo.beside(os.path.join(base, "audit-overview.html"), "assets")
+    css_path = os.path.join(assets, "style.css")
     try:
         css = open(css_path, encoding="utf-8").read()
         want_fonts = re.findall(r'url\("(fonts/[^"]+\.woff2)"\)', css)
         have = len(re.findall(r"@font-face", text[:text.find("</style>")]))
-        missing = [f for f in want_fonts if not os.path.exists(os.path.join(base, "assets", f))]
+        missing = [f for f in want_fonts if not os.path.exists(os.path.join(assets, f))]
         for f in missing:
             (problems if strict else warns).append("font file missing: assets/%s" % f)
         if not missing and have != len(want_fonts):

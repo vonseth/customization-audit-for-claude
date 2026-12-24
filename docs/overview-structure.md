@@ -1,6 +1,6 @@
 # Structure of the overview page
 
-`audit-overview.html` is one self-contained file: the stylesheet and the fonts are embedded (as data URLs), there is no external resource, and the page is complete without JavaScript. The authoritative description of the data model is the docstring at the top of `tools/build_overview.py`; this page summarizes it and does not replace it.
+`audit-overview.html` is one self-contained file: the stylesheet and the fonts are embedded (as data URLs), there is no external resource, and the page is complete without JavaScript. The authoritative description of the data model is the docstring at the top of `tools/build_overview.py`; this page summarizes it and does not replace it. The commands below are written for a ZIP copy; with the plugin the page lies in `~/.claude/customization-audit/` and its absolute path is passed to every tool.
 
 ## Sections, top to bottom
 
@@ -68,18 +68,18 @@ Rules worth knowing:
 - Subtotals per group are counts only. Token totals appear only as measured values in the tokens section, never as a sum of per-row estimates.
 - Overlaps: exactly one member per topic has the role `core`; a member must be an installed customization; `replaceable_by` only for the role `replaceable`; each customization counts in one topic only; `responsible` up to 140 characters, `reason` up to 90.
 - The purpose and reason columns hold at most 90 characters (per language).
-- Candidate URLs are the only external links on the page (plus the support link in the footer).
+- External links on the page: the candidate URLs, the files of this project in its GitHub repository and the support link in the footer. The only relative file link is `reports/`.
 
 ## Generated versus hand-edited
 
 `tools/build_overview.py` replaces only the content between the markers `<!-- AUTO:NAME:START -->` and `<!-- AUTO:NAME:END -->` for these names: VERSION (the installed version from the file `VERSION`, shown after the title; optional, pages from before 1.4.3 have no such marker), SAMPLE, ASOF, KPIS, OPEN-ITEMS, TOKENS, OVERLAPS, LIST, STYLE. The history timeline and the MCP line are part of the TOKENS region. Everything else is left byte for byte as it is:
 
 - **Generated:** sample notice, "As of" date, key figures, open items, tokens card, overlaps section, the list with all groups, and the embedded style (from `assets/style.css` and `assets/fonts/`).
-- **Hand-edited:** the data blocks (your data), the documentation table, the glossary, the usage section and the footer text.
+- **Hand-edited:** the data blocks (your data), the documentation table, the glossary, the usage section and the footer text. **In the data folder of the plugin only the data blocks are changed:** `tools/setup_data.py` puts them into the page template of the installed version at every call and replaces everything else (with a backup). If the result does not build or fails a check, it changes nothing and prints the reason; correct the data blocks then.
 
 The build runs on any error with "ERROR: ..." and exit code 1 and leaves the file unchanged. It writes only when something changes and prints "unchanged" otherwise.
 
-To change the look, edit `assets/style.css` (the source), then build. Do not edit the embedded copy in the HTML.
+To change the look, edit `assets/style.css` (the source), then build. `build_overview.py` takes `assets/` and `VERSION` from the folder of the page, or, if they are not there, from the folder that holds `tools/`. Do not edit the embedded copy in the HTML.
 
 ## Rebuild and check
 
@@ -119,7 +119,7 @@ python3 -I tools/import_data.py --export <file.json> [page]      # write the dat
 python3 -I tools/import_data.py <file.json> [--replace] [page]   # import such a file into a page and rebuild
 ```
 
-The JSON file has the shape of `examples/sample-data.json`: one key per data block (`meta`, `plugins`, `claudeai-skills`, `mcp`, `builtin`, `candidates`, `overlaps`, `open-items`, `tokens`, `history`); a missing block counts as empty, an unknown key is an error. The import first writes the blocks into a temporary copy of the page and builds it there, so schema errors are reported without touching your page. It refuses to run when the page already holds data (sample or real) unless `--replace` is given, and it never modifies the input file. Exporting and importing the result again gives a byte-identical page. The export includes the history and the measured MCP numbers (they are part of `tokens` and `mcp`). Use it to back up your data or to move it into a newer download of the project; `tools/update.py` does the move for you.
+The JSON file has the shape of `examples/sample-data.json`: one key per data block (`meta`, `plugins`, `claudeai-skills`, `mcp`, `builtin`, `candidates`, `overlaps`, `open-items`, `tokens`, `history`); a missing block counts as empty, an unknown key is an error. The import first writes the blocks into a temporary copy of the page and builds it there, so schema errors are reported without touching your page. It refuses to run when the page already holds data (sample or real) unless `--replace` is given, and it never modifies the input file. Exporting and importing the result again gives a byte-identical page. The export includes the history and the measured MCP numbers (they are part of `tokens` and `mcp`). Use it to back up your data or to move it by hand; `tools/setup_data.py --from <folder>` moves an older copy into the data folder of the plugin, `tools/update.py` updates a ZIP copy.
 
 **Schema version.** `data-meta.schema_version` records the data format (`tools/schema.py`, internal). Data without it counts as schema 0 and is migrated to the current version on import, on `update.py apply` and on `update.py migrate`; the page is always written with the current number. Data with a higher number than the tools know is refused with the advice to update the tools. A change of the data format later means: raise `CURRENT` in `schema.py`, add a migration step and describe it in `CHANGELOG.md`.
 

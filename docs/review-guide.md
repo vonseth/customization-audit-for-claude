@@ -1,6 +1,8 @@
 # Review guide
 
-How an audit works, so you can repeat it every few months in the same scope and the same form. To start one, tell Claude: "Run the audit following docs/review-guide.md."
+How an audit works, so you can repeat it every few months in the same scope and the same form. To start one, type `/customization-audit:audit` (plugin). In a ZIP copy tell Claude: "Run the audit following docs/review-guide.md."
+
+**Paths in this guide** are written for a ZIP copy, where everything lies in one folder. With the plugin the mapping in [skills/audit/rules.md](../skills/audit/rules.md) applies: the tools lie in the plugin folder; the page, `reports/` and `notes.md` (your decisions and status, in a ZIP copy in `CLAUDE.md`) lie in the data folder `~/.claude/customization-audit/`, and every tool gets the absolute path of the page. There only the data blocks of the page are changed; everything else on it is replaced by `tools/setup_data.py` at the next call, with a backup.
 
 ## Purpose
 
@@ -20,7 +22,7 @@ How an audit works, so you can repeat it every few months in the same scope and 
 - **Smallest fitting model for sub-agents:** a small model for mechanical work (counting, pattern search, collecting), a mid-size model for judgement (security, overlaps, wording). Run independent agents in parallel.
 - **Independent quality gate** at the end: a separate agent checks the report against the raw data.
 - **One explanation per item**, in the fixed structure of [explanation-template.md](explanation-template.md), and wait for your answer.
-- **Document continuously:** every decision goes into the project files right away (data block, report, `CLAUDE.md`).
+- **Document continuously:** every decision goes into the files right away (data block, report, `notes.md` or `CLAUDE.md`).
 
 ## Where customizations live
 
@@ -47,7 +49,7 @@ The desktop-app data folder:
 
 ### Phase 1: Changes since the last audit and inventory (Claude, a few minutes)
 
-Optionally, before an audit, ask whether a newer version of this project exists: `python3 -I tools/update.py check` (read-only; the only tool that uses the network). Apply an update only on your request (`update.py apply`, with its own confirmation and backup); never in the middle of an audit.
+ZIP copy only (the plugin is updated with `claude plugin update`): optionally, before an audit, ask whether a newer version of this project exists: `python3 -I tools/update.py check` (read-only; the only tool that uses the network). Apply an update only on your request (`update.py apply`, with its own confirmation and backup); never in the middle of an audit.
 
 Start with what changed:
 
@@ -119,7 +121,7 @@ A separate agent checks the report against the inventory, the partial reports an
 
 ### Phase 5: One-by-one discussion
 
-One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `CLAUDE.md` and are shown again only if something changed (new version, new finding, different usage).
+One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `notes.md` (ZIP copy: `CLAUDE.md`) and are shown again only if something changed (new version, new finding, different usage).
 
 ### Phase 6: Changes (only after approval)
 
@@ -137,7 +139,7 @@ After every change:
 1. Update the matching data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)).
 2. Run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`.
 3. Add a line to the section "Changes made" in `reports/audit-report.md`.
-4. Update the decisions and status in `CLAUDE.md`.
+4. Update the decisions and status in `notes.md` (ZIP copy: `CLAUDE.md`).
 
 When the numbers of the page are final, store the snapshot for the history: `python3 -I tools/history.py snapshot` (`--note TEXT` adds a remark, `--replace` overwrites a snapshot of the same date, `list` shows all). Two or more snapshots make the token card show a timeline.
 

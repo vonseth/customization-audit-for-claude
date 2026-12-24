@@ -11,6 +11,9 @@ table, footer, JSON blocks) is left byte for byte as it is. On any error it prin
 exits with 1; the file stays unchanged. It writes only when something changes (temporary file, then
 rename) and prints "unchanged" otherwise, so a second run is a no-op. Standard library only.
 
+assets/ and VERSION are taken from the folder of the page if they are there, otherwise from the folder that
+holds tools/ (a page in the data folder of the plugin has neither next to it).
+
 STYLE embeds assets/style.css; every url("fonts/....woff2") in it becomes a data: URL. A missing font
 file is reported as a warning on stderr and its @font-face rule is dropped (system fonts take over);
 copy the font files into assets/fonts/ and build again.
@@ -125,6 +128,7 @@ import re
 import sys
 import tempfile
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 BLOCKS = ["meta", "plugins", "claudeai-skills", "mcp", "builtin", "candidates", "overlaps", "open-items", "tokens",
           "history"]
 MARKERS = ["SAMPLE", "ASOF", "KPIS", "OPEN-ITEMS", "TOKENS", "OVERLAPS", "LIST", "STYLE"]
@@ -453,15 +457,14 @@ def check_schema_version(v):
     """Optional data format version: None (older data) or an integer from 1 to schema.CURRENT."""
     if v is None:
         return None
-    here = os.path.dirname(os.path.abspath(__file__))
-    spec = importlib.util.spec_from_file_location("schema", os.path.join(here, "schema.py"))
+    spec = importlib.util.spec_from_file_location("schema", os.path.join(HERE, "schema.py"))
     sch = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sch)
     if isinstance(v, bool) or not isinstance(v, int) or v < 1:
         raise Fail("data-meta, key schema_version: integer >= 1 expected")
     if v > sch.CURRENT:
         raise Fail("data-meta, key schema_version: %d is newer than these tools understand (%d); "
-                   "update the tools (python3 -I tools/update.py check)" % (v, sch.CURRENT))
+                   "update the plugin or this copy of the project first" % (v, sch.CURRENT))
     return v
 
 
@@ -548,11 +551,15 @@ INFO_CAND = Text("Customizations you named but have not installed. Researched on
                  "Sicherheitsprüfung. Vor einer Installation prüfen.")
 
 
+REPO_URL = "https://github.com/vonseth/customization-audit-for-claude"
+START_LINK = ('<a href="%s/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">%%s</a>' % REPO_URL)
+
+
 def empty_start():
     """Empty state before the first audit."""
     return ('<p class="empty">%s</p>' % bi_raw(
-        'No audit yet. Start with the first audit in <a href="docs/getting-started.md">Getting started</a>.',
-        'Noch kein Audit. Beginne mit dem ersten Audit in <a href="docs/getting-started.md">Erste Schritte</a>.'))
+        'No audit yet. Start with the first audit in %s.' % (START_LINK % "Getting started"),
+        'Noch kein Audit. Beginne mit dem ersten Audit in %s.' % (START_LINK % "Erste Schritte")))
 
 
 def empty_line(en, de):
@@ -1104,8 +1111,14 @@ def overlaps_markup(data, now_total):
 
 # ---------------------------------------------------------------- style, markers, main
 
+def beside(page_path, name):
+    """Path of a project file (assets, VERSION): next to the page if it is there, else next to tools/."""
+    near = os.path.join(os.path.dirname(os.path.abspath(page_path)), name)
+    return near if os.path.exists(near) else os.path.join(os.path.dirname(HERE), name)
+
+
 def style_markup(page_path):
-    assets = os.path.join(os.path.dirname(os.path.abspath(page_path)), "assets")
+    assets = beside(page_path, "assets")
     with open(os.path.join(assets, "style.css"), encoding="utf-8") as f:
         css = f.read()
     missing = []
@@ -1144,9 +1157,9 @@ def replace_inline(html, name, content):
 
 
 def version_markup(page_path):
-    """Installed version from the VERSION file next to the page, shown after the h1 like a count."""
+    """Installed version from the VERSION file (see beside()), shown after the h1 like a count."""
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(page_path)), "VERSION"), encoding="utf-8") as f:
+        with open(beside(page_path, "VERSION"), encoding="utf-8") as f:
             v = f.read().strip()
     except OSError:
         return ""
@@ -1180,8 +1193,7 @@ def main():
     if any(a in ("-h", "--help") for a in sys.argv[1:]):
         print(__doc__)
         return 0
-    here = os.path.dirname(os.path.abspath(__file__))
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "..", "audit-overview.html")
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "audit-overview.html")
     try:
         with open(path, encoding="utf-8", newline="") as f:
             html = f.read()

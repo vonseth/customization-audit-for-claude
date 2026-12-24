@@ -6,7 +6,9 @@ Answer in the language the user writes in.
 
 ## What this project is
 
-An unofficial tool (not affiliated with Anthropic) to audit and tidy Claude customizations: plugins, skills and MCP servers. The method is in `docs/review-guide.md`; the overview page is `audit-overview.html`, built from JSON data blocks by `tools/build_overview.py` and checked by `tools/check_overview.py` (structure: `docs/overview-structure.md`). All tools are read-only except the build script, `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` (these write only the overview page) and `tools/backup.py` (writes to `~/.claude/backups/`, and on a confirmed restore to the original paths). `tools/update.py` replaces the managed files of the project (after a preview, a confirmation and a full backup through `backup.py`) and is the only tool that uses the network.
+An unofficial tool (not affiliated with Anthropic) to audit and tidy Claude customizations: plugins, skills and MCP servers. The method is in `docs/review-guide.md`; the overview page is `audit-overview.html`, built from JSON data blocks by `tools/build_overview.py` and checked by `tools/check_overview.py` (structure: `docs/overview-structure.md`). All tools are read-only except the build script, `tools/sample_data.py`, `tools/import_data.py`, `tools/history.py` and `tools/mcp_cost.py --write` (these write only the overview page), `tools/setup_data.py` (writes the data folder of the plugin) and `tools/backup.py` (writes to `~/.claude/backups/`, and on a confirmed restore to the original paths). `tools/update.py` replaces the managed files of the project (after a preview, a confirmation and a full backup through `backup.py`) and is the only tool that uses the network.
+
+Since 1.5.0 the project is also a plugin (`.claude-plugin/`, `skills/`), with the user's data in `~/.claude/customization-audit/`. This file is for a ZIP copy and for development; the rules of the plugin are in `skills/audit/rules.md`. `tools/setup_data.py` creates that data folder, and `--from <old folder>` moves a ZIP copy there (only on the user's request).
 
 `tools/import_data.py` moves audit data between pages: `python3 -I tools/import_data.py <file.json> [--replace]` imports a JSON file in the shape of `examples/sample-data.json`, `python3 -I tools/import_data.py --export <file.json>` writes the current page data out (backup, or moving to a newer download). Never put such a file with personal data into a public repository.
 
@@ -34,6 +36,7 @@ All in `tools/`, started as `python3 -I tools/<name>.py`; the first lines of eac
 | `backup.py` | `create` before a change, `list`, `show`, `restore` |
 | `build_overview.py`, `check_overview.py` | Build and verify the page |
 | `sample_data.py`, `import_data.py` | Sample data; import and export of audit data |
+| `setup_data.py` | Data folder of the plugin: create or refresh, `--from <old folder>`, `--where` |
 | `update.py` | `check`, `apply [zip]`, `rollback`, `migrate`: update this copy; only on the user's request |
 | `selftest.py` | Self-test of all tools (`paths.py` and `schema.py` are internal) |
 

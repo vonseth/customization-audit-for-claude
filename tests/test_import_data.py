@@ -35,12 +35,17 @@ assert run("--force", W / "nothing.json", PAGE)[0] == 2  # --force belongs to --
 # an empty page for the tests below
 assert run(W / "nothing.json", "--replace", PAGE)[0] == 0
 
-# (a) page without its assets/ folder: clear error, no traceback
+# (a) page without its own assets/ folder: the one next to tools/ is used; without both a clear error, no traceback
 lone = W / "lone"
 lone.mkdir()
 shutil.copyfile(PAGE, lone / "audit-overview.html")
 rc, out, err = run(W / "nothing.json", "--replace", lone / "audit-overview.html")
-assert rc == 1 and "assets" in err and "Traceback" not in err and out == "", (rc, out, err)
+assert rc == 0 and [p.name for p in lone.iterdir()] == ["audit-overview.html"], (rc, out, err)
+bare = W / "bare" / "tools"
+shutil.copytree(ROOT / "tools", bare, ignore=shutil.ignore_patterns("__pycache__"))
+p = subprocess.run([sys.executable, "-I", str(bare / "import_data.py"), str(W / "nothing.json"), "--replace",
+                    str(lone / "audit-overview.html")], capture_output=True, text=True)
+assert p.returncode == 1 and "assets" in p.stderr and "Traceback" not in p.stderr and p.stdout == "", p.stderr
 rc, out, err = run(W / "nothing.json", "--replace", lone / "no-such-page.html")
 assert rc == 1 and "not found" in err and "Traceback" not in err, err
 

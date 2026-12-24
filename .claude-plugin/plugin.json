@@ -1,0 +1,10 @@
+{
+  "name": "customization-audit",
+  "version": "1.5.0",
+  "description": "Audit and tidy your Claude customizations (plugins, skills, MCP servers): inventory, security, token cost, overlaps, usage, versions. Unofficial, not affiliated with Anthropic.",
+  "author": { "name": "vonseth" },
+  "homepage": "https://github.com/vonseth/customization-audit-for-claude",
+  "repository": "https://github.com/vonseth/customization-audit-for-claude",
+  "license": "MIT",
+  "keywords": ["audit", "plugins", "skills", "mcp", "tokens"]
+}

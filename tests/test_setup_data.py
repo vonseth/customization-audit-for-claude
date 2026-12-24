@@ -1,0 +1,261 @@
+"""Tests for tools/setup_data.py. Run: python3 -I tests/test_setup_data.py
+Every case has its own fake home (CUSTOMIZATION_AUDIT_HOME) in a temp dir; the real home is never touched."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+ROOT = Path(os.path.dirname(os.path.abspath(__file__))).parent
+TMP = tempfile.TemporaryDirectory()
+W = Path(TMP.name).resolve()
+sys.path.insert(0, str(ROOT / "tools"))
+import setup_data as sud  # noqa: E402
+
+SD = sud.load_modules(ROOT / "tools")
+SAMPLE = json.loads((ROOT / "examples" / "sample-data.json").read_text(encoding="utf-8"))
+REAL = dict(SAMPLE, meta={"as_of": "2026-03-01"})  # the sample entries as if they were a real audit (schema 0)
+TEMPLATE = (ROOT / "audit-overview.html").read_text(encoding="utf-8")
+count = 0
+
+
+def home():
+    global count
+    count += 1
+    h = W / ("home%d" % count)
+    h.mkdir()
+    return h, h / ".claude" / "customization-audit"
+
+
+def run(h, *args):
+    env = dict(os.environ, CUSTOMIZATION_AUDIT_HOME=str(h))
+    p = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "tools" / "setup_data.py")] + [str(a) for a in args],
+                       capture_output=True, text=True, env=env, cwd=str(W))
+    assert "Traceback" not in p.stderr, p.stderr
+    return p.returncode, p.stdout, p.stderr
+
+
+def snap(folder):
+    return {p.relative_to(folder).as_posix(): (p.read_bytes() if p.is_file() else None, p.stat().st_mtime_ns)
+            for p in sorted(Path(folder).rglob("*"))}
+
+
+def values(page):
+    return sud.strip_version(sud.read_blocks_lenient(SD, Path(page).read_text(encoding="utf-8")))
+
+
+def with_blocks(blocks):
+    return SD.write_blocks(TEMPLATE, blocks)
+
+
+def old_copy(name, page, rules=None, reports=()):
+    d = W / name
+    (d / "reports").mkdir(parents=True)
+    (d / "audit-overview.html").write_text(page, encoding="utf-8")
+    (d / "reports" / "README.md").write_text("old readme\n", encoding="utf-8")
+    if rules is not None:
+        (d / "CLAUDE.md").write_bytes(rules.encode("utf-8"))
+    for rel, text in reports:
+        (d / "reports" / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / "reports" / rel).write_text(text, encoding="utf-8")
+    return d
+
+
+RULES = ("# CLAUDE.md\nrules\n<!-- USER:START decisions -->\n## Decisions (kept deliberately)\n\n| mine | keep | 2026 |\n"
+         "<!-- USER:END decisions -->\n\n<!-- USER:START status -->\n## Status and open items\n\nStatus: done Ä.\n"
+         "<!-- USER:END status -->\n")
+README = (ROOT / "reports" / "README.md").read_bytes()
+
+# ---- --where and the command line: nothing is written
+h, data = home()
+assert run(h, "--where") == (0, str(data) + "\n", "") and snap(h) == {}
+for bad in (["--from"], ["x"], ["--where", "x"], ["--from", "a", "b"]):
+    assert run(h, *bad)[0] == 2 and snap(h) == {}, bad
+
+# ---- no data folder: created; a second run changes nothing
+rc, out, err = run(h)
+assert rc == 0 and err == "", (out, err)
+assert sorted(p.name for p in data.iterdir()) == ["audit-overview.html", "notes.md", "reports"]
+assert (data / "reports" / "README.md").read_bytes() == README
+assert values(data / "audit-overview.html") == sud.strip_version(SD.EMPTY)
+notes = (data / "notes.md").read_text(encoding="utf-8")
+assert all(notes.count(x) == 1 for x in sud.USER_SECTIONS.values()) and "USER:" not in notes
+before = snap(h)
+rc, out, err = run(h)
+assert rc == 0 and "nothing was changed" in out and snap(h) == before, out
+
+# ---- existing page of an older version (schema 0, hand formatted block, other fixed texts): replaced with a backup
+h, data = home()
+data.mkdir(parents=True)
+pretty = json.dumps(REAL["plugins"], ensure_ascii=False, indent=1)
+page = with_blocks(REAL).replace("<title>", "<title>OLD ")
+page = SD.pattern("plugins").sub(lambda m: m.group(1) + pretty + m.group(3), page)
+page = page.replace("<!-- AUTO:VERSION:START -->", "").replace("<!-- AUTO:VERSION:END -->", "")
+(data / "audit-overview.html").write_text(page, encoding="utf-8")
+(data / "notes.md").write_text("my notes\n", encoding="utf-8")
+rc, out, err = run(h)
+assert rc == 0 and "backup" in out, (out, err)
+new = (data / "audit-overview.html").read_text(encoding="utf-8")
+assert values(data / "audit-overview.html") == sud.strip_version(REAL) and pretty in new and "<title>OLD" not in new
+assert '"schema_version": 1' in new and (data / "notes.md").read_text() == "my notes\n"
+saved = list((h / ".claude" / "backups").rglob("*audit-overview.html"))
+assert len(saved) == 1 and saved[0].read_text(encoding="utf-8") == page
+before = snap(h)
+assert run(h)[0] == 0 and snap(h) == before
+
+# ---- errors: newer data format, broken JSON, data that breaks a rule: exit 1, nothing changed
+long = json.loads(json.dumps(REAL))
+next(r for r in long["plugins"] if r["status"] == "installed")["purpose"] = "x" * 91
+for what, html, text in (
+        ("newer", with_blocks(dict(REAL, meta={"as_of": None, "schema_version": 99})), "newer version"),
+        ("broken", SD.pattern("mcp").sub(lambda m: m.group(1) + "[{" + m.group(3), with_blocks(REAL)), "not valid JSON"),
+        ("rule", with_blocks(long), "limit 90")):
+    h, data = home()
+    data.mkdir(parents=True)
+    (data / "audit-overview.html").write_text(html, encoding="utf-8")
+    before = snap(h)
+    rc, out, err = run(h)
+    assert rc == 1 and text in err and snap(h) == before, (what, out, err)
+    # the same page in an old copy: refused as well, and no data folder appears
+    src = old_copy("bad-" + what, html)
+    h2, data2 = home()
+    rc, out, err = run(h2, "--from", src)
+    assert rc == 1 and text in err and snap(h2) == {}, (what, err)
+
+# ---- --from: page, sections and reports; the old folder stays byte for byte the same
+src = old_copy("old", with_blocks(REAL), RULES, [("audit-report.md", "report\n"), ("sub/part.md", "part\n"), ("inventory.tsv", "t\n")])
+before_src = snap(src)
+h, data = home()
+rc, out, err = run(h, "--from", src)
+assert rc == 0 and err == "", (out, err)
+assert snap(src) == before_src
+assert values(data / "audit-overview.html") == sud.strip_version(REAL)
+notes = (data / "notes.md").read_text(encoding="utf-8")
+assert "| mine | keep | 2026 |" in notes and "Status: done Ä." in notes and "rules" not in notes and "USER:" not in notes
+assert (data / "reports" / "sub" / "part.md").read_text() == "part\n" and (data / "reports" / "inventory.tsv").exists()
+assert (data / "reports" / "README.md").read_bytes() == README
+before = snap(h)
+assert run(h)[0] == 0 and snap(h) == before                       # a normal run right after it changes nothing
+rc, out, err = run(h, "--from", src)                               # a second takeover is refused
+assert rc == 1 and "already holds" in err and snap(h) == before
+
+# ---- --from an older version: no history block, no markers (found by heading), Windows line endings
+no_hist = re.sub(r'<script type="application/json" id="data-history">.*?</script>\r?\n?', "", with_blocks(REAL), flags=re.S)
+assert "data-history" not in no_hist.split("<!-- Data blocks")[1]
+plain = re.sub(r"<!-- USER:.*? -->\n", "", RULES).replace("\n", "\r\n")
+src = old_copy("old13", no_hist, plain)
+h, data = home()
+rc, out, err = run(h, "--from", src)
+assert rc == 0, (out, err)
+assert values(data / "audit-overview.html") == dict(sud.strip_version(REAL), history=[])
+notes = (data / "notes.md").read_bytes().decode("utf-8")
+assert "| mine | keep | 2026 |" in notes and "Status: done Ä." in notes and "\r" not in notes
+# ... and without CLAUDE.md: the template is used and named
+h, data = home()
+src = old_copy("norules", with_blocks(REAL))
+rc, out, err = run(h, "--from", src)
+assert rc == 0 and "not found" in out and (data / "notes.md").read_text(encoding="utf-8") == sud.notes_text({})
+
+# ---- --from into an existing data folder
+src = W / "old"
+h, data = home()
+assert run(h)[0] == 0
+(data / "audit-overview.html").write_text(with_blocks(SAMPLE), encoding="utf-8")   # sample data may be replaced
+rc, out, err = run(h, "--from", src)
+assert rc == 0 and "backup of the previous page" in out and values(data / "audit-overview.html") == sud.strip_version(REAL)
+for what, change in (("page", lambda d: (d / "audit-overview.html").write_text(with_blocks(REAL), encoding="utf-8")),
+                     ("notes", lambda d: (d / "notes.md").write_text(sud.notes_text({}) + "mine\n", encoding="utf-8")),
+                     ("report", lambda d: (d / "reports" / "x.md").write_text("mine\n", encoding="utf-8"))):
+    h, data = home()
+    assert run(h)[0] == 0
+    change(data)
+    before = snap(h)
+    rc, out, err = run(h, "--from", src)
+    assert rc == 1 and "already holds" in err and snap(h) == before, (what, out, err)
+
+# ---- --from: not a copy, the data folder itself, a link in reports/
+h, data = home()
+assert run(h, "--from", W)[0] == 1 and run(h, "--from", W / "nowhere")[0] == 1 and snap(h) == {}
+assert run(h)[0] == 0
+before = snap(h)
+rc, out, err = run(h, "--from", data)
+assert rc == 1 and "same folder" in err and snap(h) == before
+linked = old_copy("linked", with_blocks(REAL))
+(linked / "reports" / "link.md").symlink_to(W / "old" / "CLAUDE.md")
+rc, out, err = run(h, "--from", linked)
+assert rc == 1 and "symbolic link" in err and snap(h) == before
+
+# ---- a write that fails half-way puts the previous state back
+os.environ["CUSTOMIZATION_AUDIT_HOME"] = str(h)
+real_write = sud.write_file
+
+
+def failing(path, content):
+    if path.name == "audit-overview.html":
+        raise OSError("disk full")
+    real_write(path, content)
+
+
+sud.write_file = failing
+try:
+    sud.take_over(data, W / "old")
+    raise AssertionError("no error")
+except sud.Stop as e:
+    assert "disk full" in str(e)
+sud.write_file = real_write
+assert not sud.report_files(data / "reports") and (data / "notes.md").read_text(encoding="utf-8") == sud.notes_text({})
+assert values(data / "audit-overview.html") == sud.strip_version(SD.EMPTY)
+assert run(h, "--from", W / "old")[0] == 0
+
+# ---- a missing or damaged block is an error, never "no data": in the data folder, in the old copy, in a foreign page
+damaged = with_blocks(REAL).replace('id="data-mcp"', "id='data-mcp'")
+for what, html in (("damaged", damaged), ("empty", ""), ("foreign", "<html>hello</html>")):
+    h, data = home()
+    data.mkdir(parents=True)
+    (data / "audit-overview.html").write_text(html, encoding="utf-8")
+    before = snap(h)
+    src = W / ("dmg " + what)
+    src.mkdir()
+    (src / "audit-overview.html").write_text(html, encoding="utf-8")
+    for args in ([], ["--from", W / "old"]):
+        rc, out, err = run(h, *args)
+        assert rc == 1 and "no readable data block" in err and snap(h) == before, (what, args, out, err)
+    h2, _ = home()
+    rc, out, err = run(h2, "--from", src)
+    assert rc == 1 and "no readable data block" in err and snap(h2) == {}, (what, out, err)
+
+# ---- relative path with spaces, CRLF page, permissions
+src = old_copy("old copy with spaces", with_blocks(REAL).replace("\n", "\r\n"), RULES)
+h, data = home()
+rc, out, err = run(h, "--from", "old copy with spaces/")            # run() starts in W
+assert rc == 0 and values(data / "audit-overview.html") == sud.strip_version(REAL), (out, err)
+before = snap(h)
+assert run(h)[0] == 0 and snap(h) == before
+page = data / "audit-overview.html"
+if os.name == "posix":
+    assert page.stat().st_mode & 0o777 == 0o600
+    page.chmod(0o640)
+page.write_text(page.read_text(encoding="utf-8") + "<!-- mine -->\n", encoding="utf-8")
+if os.name == "posix" and os.geteuid() != 0:                        # a write that fails leaves the page as it was
+    (data / "reports" / "README.md").unlink()
+    (data / "reports").chmod(0o555)
+    before = page.read_bytes()
+    rc, out, err = run(h)
+    assert rc == 1 and page.read_bytes() == before and "is unchanged" in err, (out, err)
+    (data / "reports").chmod(0o755)
+assert run(h)[0] == 0 and "<!-- mine -->" not in page.read_text(encoding="utf-8")
+assert os.name != "posix" or page.stat().st_mode & 0o777 == 0o640
+
+# ---- a page that is a link is refused
+real = W / "real.html"
+page.replace(real)
+page.symlink_to(real)
+before = real.read_bytes()
+rc, out, err = run(h)
+assert rc == 1 and "symbolic link" in err and page.is_symlink() and real.read_bytes() == before
+
+print("test_setup_data: OK")

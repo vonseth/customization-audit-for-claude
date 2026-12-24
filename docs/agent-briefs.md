@@ -1,6 +1,6 @@
 # Agent briefs
 
-Reusable briefs for sub-agents. Replace `<workdir>` with a working folder; the default is `reports/` in this project (raw `.tsv` files there are not committed). Model choice: a **small** model for mechanical work (counting, pattern search, collecting), a **mid-size** model for judgement (security, overlaps, wording). All agents here work **read-only**.
+Reusable briefs for sub-agents. Replace `<workdir>` with a working folder; the default is `reports/`: with the plugin `~/.claude/customization-audit/reports/`, in a ZIP copy the folder in the project (raw `.tsv` files there are not committed). With the plugin also replace `tools/` and `docs/` by the absolute paths in the plugin folder; a sub-agent does not know them. Model choice: a **small** model for mechanical work (counting, pattern search, collecting), a **mid-size** model for judgement (security, overlaps, wording). All agents here work **read-only**.
 
 Every brief starts with the same safety rules, shown once here and meant to be included in each:
 

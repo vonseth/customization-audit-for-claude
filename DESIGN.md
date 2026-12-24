@@ -71,7 +71,7 @@ A 4 px grid: 8, 12, 16, 24, 32, 48 px, and 96 px between sections (48 px on phon
 
 ## Rules
 
-- **No external resources:** no remote fonts, scripts, images, stylesheets or network calls. The only external links are the candidates' addresses and the support link.
+- **No external resources:** no remote fonts, scripts, images, stylesheets or network calls. The only external links are the candidates' addresses, the project's own files in its GitHub repository and the support link; `reports/` is the only relative file link, because only your reports lie next to the page in every installation.
 - **No double hairlines:** the last row of a table or list at the end of a section has no line, because the line of the next section follows.
 - **No chains of middle dots** (more than one "·" in a line); use separate lines or a semicolon.
 - Counts only as subtotals per group; token totals only as measured values.
