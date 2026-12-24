@@ -22,8 +22,9 @@ result, then record it here.
     --page          the overview page (default: ../audit-overview.html next to this script); reports/ and
                     notes.md are taken from its folder
 
-The name is compared as a whole first, then by its parts (like tools/diff_inventory.py). Entries already
-removed and rejected candidates do not count. No match or several matches: a message, nothing is written.
+The name is compared as a whole first. Then one name may be a part of the other ("docs" finds "docs@market" and the
+other way round, but "docs@two" never finds "docs@one"). Entries already removed and rejected candidates do not
+count. No match or several matches: a message, nothing is written.
 
 What is written, all or nothing:
   1. the page: the row of the entry (discussed, recommendation / assessment / note / removal_reason, status),
@@ -85,11 +86,17 @@ def find_row(blocks, a):
     if a.source is not None and a.block not in (None, "plugins"):
         raise Stop("--source applies to the block plugins only")
     wanted = (a.block,) if a.block else ("plugins",) if a.source is not None else BLOCKS
-    pool = [(b, r) for b in wanted for r in blocks[b]
-            if not gone(b, r) and (a.source is None or r.get("source") == a.source)
-            and (a.organization is None or same_org(r, a.organization))]
-    hits = [(b, r) for b, r in pool if di.norm(r["name"]) == di.norm(a.name)]
-    hits = hits or [(b, r) for b, r in pool if di.keys(r["name"]) & di.keys(a.name)]
+    every = [(b, r) for b in wanted for r in blocks[b]
+             if (a.source is None or r.get("source") == a.source)
+             and (a.organization is None or same_org(r, a.organization))]
+    pool = [(b, r) for b, r in every if not gone(b, r)]
+    asked = di.norm(a.name)
+    hits = [(b, r) for b, r in pool if di.norm(r["name"]) == asked]
+    if not hits and any(di.norm(r["name"]) == asked for _b, r in every):
+        raise Stop("no open entry named %r on the page: it is already recorded as removed or rejected" % a.name)
+    hits = hits or [(b, r) for b, r in pool if asked in di.keys(r["name"]) or di.norm(r["name"]) in di.keys(a.name)]
+    if len(hits) > 1 and a.organization:  # "Org" is also the beginning of "Org Two": the exact name wins
+        hits = [(b, r) for b, r in hits if r.get("organization") == a.organization] or hits
     if not hits:
         raise Stop("no open entry named %r on the page (entries already removed do not count)" % a.name)
     if len(hits) > 1:
@@ -154,6 +161,12 @@ def eol_of(text):
     return "\r\n" if "\r\n" in text else "\n"
 
 
+def lines_of(text):
+    """Like splitlines(), but only at real line ends (not at U+2028, form feed ... inside a text)."""
+    out = re.split(r"\r?\n", text)
+    return out[:-1] if not out[-1] else out
+
+
 def headings(lines):
     """(line number, level, title) of every Markdown heading outside code fences."""
     out, fence = [], False
@@ -178,7 +191,7 @@ def section_end(lines, heads, start, level):
 def report_text(old, line):
     if old is None:
         return "# Audit report\n\n## Changes made\n\n%s\n" % line
-    eol, lines = eol_of(old), old.splitlines()
+    eol, lines = eol_of(old), lines_of(old)
     heads = headings(lines)
     found = [h for h in heads if "changes made" in h[2].lower()]
     if not found:
@@ -195,13 +208,14 @@ def cells(ln):
     return [c.strip().replace("\\|", "|") for c in CELL.split(ln.strip().strip("|") if ln.strip() != "|" else "")]
 
 
-def notes_text(old, label, ambiguous, name, row):
-    """New text of the decision table (row None: only delete). Returns (text or None if unchanged, hint)."""
+def notes_text(old, label, known, name, row):
+    """New text of the decision table (row None: only delete). Returns (text or None if unchanged, hint).
+    known: the labels of all entries of this name (empty if there is only one)."""
     if old is None:
         if row is None:
             return None, ""
         old = sud.notes_text({})
-    eol, lines = eol_of(old), old.splitlines()
+    eol, lines = eol_of(old), lines_of(old)
     heads = headings(lines)
     start = next((i for i, _lv, t in heads if t == HEAD.lstrip("# ")), None)
     template = sud.NOTES_SECTIONS["decisions"].splitlines()
@@ -235,8 +249,9 @@ def notes_text(old, label, ambiguous, name, row):
                 rows.append(row)
                 placed = True
             continue
-        if ambiguous and di.norm(c[0]) == di.norm(name):
-            hint = ("the decision table has a row %r that does not say which of the entries of this name it means; "
+        if known and di.norm(c[0]) not in known and (di.norm(c[0]) == di.norm(name)
+                                                     or di.norm(c[0]).startswith(di.norm(name + " ["))):
+            hint = ("the decision table has a row %r that does not clearly say which of the entries of this name it means; "
                     "it was left unchanged" % c[0])
         rows.append(ln)
     if row is not None and not placed:
@@ -271,7 +286,7 @@ def write_all(page, texts):
         for d in new_dirs:
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()
-        if isinstance(e, (Stop, OSError)):
+        if isinstance(e, (Stop, OSError, UnicodeError)):
             raise Stop("%s" % e)
         raise
 
@@ -287,7 +302,7 @@ def decide(a):
     sud.no_link(page, report, notes)
 
     for text in (a.reason, a.reason_de):
-        if text is not None and (not text.strip() or re.search(r"[\r\n]", text)):
+        if text is not None and (not text.strip() or text.splitlines() != [text]):
             raise Stop("the reason must be one line of text")
         if text is not None and a.decision == "remove" and len(text) > MAX_REASON:
             raise Stop("the reason has %d characters; with remove at most %d fit into the column" % (len(text), MAX_REASON))
@@ -299,6 +314,12 @@ def decide(a):
     for b in BLOCKS:
         if not isinstance(blocks[b], list) or not all(isinstance(r, dict) and isinstance(r.get("name"), str) for r in blocks[b]):
             raise Stop("the data block #data-%s is damaged; run tools/build_overview.py for details" % b)
+
+    ov = blocks["overlaps"]
+    if not isinstance(blocks["meta"], dict) or not isinstance(ov, dict) or not isinstance(ov.get("fields", []), list) or not all(
+            isinstance(f, dict) and isinstance(f.get("members"), list) and "topic" in f
+            and all(isinstance(m, dict) and "name" in m and "role" in m for m in f["members"]) for f in ov.get("fields", [])):
+        raise Stop("the data block #data-meta or #data-overlaps is damaged; run tools/build_overview.py for details")
 
     block, row = find_row(blocks, a)
     label, ambiguous = label_of(blocks, block, row)
@@ -316,7 +337,9 @@ def decide(a):
     line = None
     if a.decision == "keep":
         line = "| %s |" % " | ".join(CELL.sub(r"\\|", x) for x in (label, "Keep: " + a.reason, today))
-    new_notes, hint = notes_text(rd(notes) if notes.exists() else None, label, ambiguous, row["name"], line)
+    known = {di.norm(label_of(blocks, b, r)[0]) for b in BLOCKS for r in blocks[b]
+             if di.norm(r["name"]) == di.norm(row["name"])} if ambiguous else set()
+    new_notes, hint = notes_text(rd(notes) if notes.exists() else None, label, known, row["name"], line)
     if new_notes is not None:
         texts[notes] = new_notes
     write_all(page, texts)
@@ -354,7 +377,7 @@ def main(argv=None):
     try:
         decide(a)
         return 0
-    except (Stop, OSError, UnicodeDecodeError) as e:
+    except (Stop, OSError, UnicodeError) as e:
         print("ERROR: %s\nNothing was changed." % e, file=sys.stderr)
         return 1
 

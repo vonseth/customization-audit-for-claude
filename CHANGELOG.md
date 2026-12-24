@@ -25,7 +25,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- `count_usage.py` shows connectors by name instead of by ID when the local app data knows the name.
+- `count_usage.py` and `count_mcp_usage.py` show connectors by name instead of by ID when the local app data knows the name.
 - `decide.py` marks claude.ai skills as discussed.
 
 ## 1.6.1 – 2026-12-24

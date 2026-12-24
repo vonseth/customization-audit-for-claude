@@ -55,14 +55,16 @@ Sub-agents know neither folder nor mapping: write the absolute paths into every 
 
 ## The overview as a private artifact (optional)
 
-This needs a tool in the running session that publishes an HTML file as a private artifact on claude.ai (its name differs between environments). **Without such a tool do not ask and do not mention it.**
+This needs a tool in the running session that publishes an HTML file as a private artifact on claude.ai (its name differs between environments). **Without such a tool do not ask and do not mention it;** only if the user asks for it, say that this session has no tool for it.
 
-**When to ask,** at most once per session:
+**When to ask,** at most once per session (questions that steps 5 and 6 below require do not count):
 
 - In an audit: directly after `history.py snapshot` and after `check_overview.py` has passed again. The snapshot is the end of the audit; without one (postponed or stopped) there is no question.
 - In `audit-decide`: after the decisions from the user's message are recorded, and only if `<data>/notes.md` already holds an artifact link.
 
 Ask whether the overview should also be published (or updated) as a private artifact. Without a yes nothing is published. A yes counts for this one time.
+
+**If the user asks for it on their own,** at any time and also a second time in the session, no audit or snapshot is needed and the request is the yes. Before the first time still show the notice below and wait for the confirmation.
 
 **Before the first time** (no link in the notes) show this notice together with the question, translated into the user's language:
 
@@ -74,8 +76,8 @@ Ask whether the overview should also be published (or updated) as a private arti
 2. Publish `<data>/audit-overview.html` unchanged and completely. Do not shorten it and do not write a page of your own.
 3. The link stands in `<data>/notes.md`, section "Status and open items", as exactly one line `Artifact: <link>`. Add it after the first time.
 4. If the line is there, update that artifact and do not create a second one: read its current state first (version, who can see it), then publish the new version to the same link.
-5. If the artifact is shared, tell the user before the update who can see it, and update only after a yes that was given knowing this.
-6. If it was deleted or cannot be reached, ask whether a new one should be created. After a yes, publish a new one and replace the line; after a no, leave everything as it is.
+5. If the artifact is shared, or the tool does not tell who can see it, say so before the update, and update only after a yes that was given knowing this.
+6. If it was deleted or cannot be reached, say which of the two the tool reports and ask whether a new one should be created. After a yes, publish a new one and replace the line; after a no, leave everything as it is. The notice is not needed again.
 7. Never share, unshare or delete the artifact yourself. The user does that on claude.ai.
 8. If publishing fails, say so. The audit is complete all the same.
 

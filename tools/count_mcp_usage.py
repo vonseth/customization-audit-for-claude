@@ -28,6 +28,7 @@ import json
 
 sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mcp_cost  # noqa: E402
 import paths  # noqa: E402
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -100,9 +101,10 @@ def main():
     agg = collections.defaultdict(lambda: {"n": 0, "n30": 0, "sess": set(), "cur": 0,
                                            "first": None, "last": None,
                                            "tools": collections.Counter()})
+    connector = mcp_cost.connector_names({v[0].split("__")[1] for v in seen.values()})  # IDs -> names
     for _key, (name, t, sess, f) in seen.items():
-        parts = name.split("__")
-        a = agg[parts[1] if len(parts) > 1 else "?"]
+        server = name.split("__")[1]
+        a = agg[connector.get(server.lower(), server)]
         a["n"] += 1
         a["tools"][name] += 1
         a["sess"].add(sess)

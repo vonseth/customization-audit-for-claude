@@ -48,7 +48,8 @@ data-plugins   list of objects, one per installed or removed plugin / own skill
   category       T
   discussed      bool     reviewed one by one with the owner (default false)
   external_data  T        external data sources; "-" or empty = none (feeds the filter "With external data")
-  tokens         string|int|T   permanent context, e.g. "~1,550"; the first number (separators ignored) sorts
+  tokens         string|int|T   permanent context, e.g. "~1,550"; the first number sorts (thousands separators
+                        are fine; "1.5k" or "12.5" cannot be read for sure and counts as no number)
   usage          T
   usage_count    int >= 0   optional, counted calls; 0 only if the entry can be assigned for sure and does not occur,
                         otherwise leave the key out (counting rule: docs/review-guide.md). Feeds "Clean-up candidates"
@@ -223,13 +224,12 @@ def num(n, prefix=""):
 
 
 def first_number(t):
-    """First number of a tokens Text, None if it holds none."""
-    return digits(t.en) if re.search(r"\d", t.en) else None
-
-
-def digits(s):
-    m = re.search(r"\d[\d.,]*", s)
-    return int(re.sub(r"[.,]", "", m.group(0))) if m else 0
+    """First number of a tokens Text ("~1,550", "1.550", "1 550"). None if there is none or if it cannot be read
+    for sure ("1.5k", "12.5")."""
+    m = re.search(r"\d{1,3}(?:[.,'\u2019 \u00a0\u202f]\d{3})+(?!\d)|\d+", t.en)
+    if not m or re.match(r"[.,]\d|\s?[kKmM](?![a-zA-Z])", t.en[m.end():]):
+        return None
+    return int(re.sub(r"\D", "", m.group(0)))
 
 
 def tok_short(s):
@@ -644,7 +644,7 @@ def entry(e, idx):
     suche = " ".join(s).lower()
     short = Text(tok_short(e["tokens"].en), tok_short(e["tokens"].de))
     out = ['<details class="entry" data-name="%s" data-status="%s" data-tokens="%d" data-extern="%s" data-index="%d" data-search="%s">'
-           % (esc(e["name"].lower()), e["status"], digits(e["tokens"].en), "yes" if e["extern"] else "no", idx,
+           % (esc(e["name"].lower()), e["status"], first_number(e["tokens"]) or 0, "yes" if e["extern"] else "no", idx,
               esc(re.sub(r"\s+", " ", suche)))]
     out.append('<summary><span class="e-name">%s</span> %s <span class="e-tokens">%s</span> <span class="e-purpose">%s</span></summary>'
                % (esc(e["name"]), e["tag"], bi(short.en, short.de) if not short.empty() else "&ndash;", show(e["col"])))

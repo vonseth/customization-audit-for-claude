@@ -8,6 +8,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 ROOT = Path(os.path.dirname(os.path.abspath(__file__))).parent
 TOOL = str(ROOT / "tools" / "count_usage.py")
 sys.path.insert(0, str(ROOT / "tools"))
@@ -105,6 +106,9 @@ with tempfile.TemporaryDirectory() as tmp:
         rows = [x.split("\t")[:2] for x in out[out.index("MCP_SERVERS\n"):out.index("MCP_TOOLS\n")].splitlines()[1:]]
         assert sorted(rows) == [["  Linear", "3"], ["  " + unknown, "1"], ["  claude_ai_Gmail", "1"]], rows
         assert "  mcp__Linear__list\t3" in out, out
+        p = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "count_mcp_usage.py")], capture_output=True, text=True,
+                           env=dict(os.environ, CUSTOMIZATION_AUDIT_HOME=str(home)))
+        assert "\nLinear\t3\t" in p.stdout and "\n%s\t1\t" % unknown in p.stdout, p.stdout + p.stderr
 
     # -h / --help: usage on stdout, exit 0, nothing read; unknown argument: exit 2 on stderr
     rc, out, err = run(home, "--help")

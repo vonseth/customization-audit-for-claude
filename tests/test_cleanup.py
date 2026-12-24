@@ -94,6 +94,15 @@ def case_order():
         assert text in t, (text, t)
 
 
+def case_numbers():
+    for text, n in (("~1,550", 1550), ("1.550 (estimated)", 1550), ("~1'550", 1550), ("~1 550", 1550), ("1\u202f234\u00a0567", 1234567),
+                    ("0", 0), ("~95", 95), ("1550", 1550), ("120, 3 skills", 120), ("55 mostly", 55), ("~1.5k", None), ("2 k", None),
+                    ("12.5", None), ("0,5", None), ("–", None), ("", None)):
+        assert bo.first_number(bo.Text(text)) == n, (text, bo.first_number(bo.Text(text)))
+    _p, t = page("numbers", [plug("k", "~1.5k", 0), plug("ok", "~1 550", 0, recommendation="see section 12 — Foo")])
+    assert names(t) == ["ok"] and "is missing: 1." in t
+
+
 def case_limit():
     _p, t = page("limit", [plug("p%02d" % i, i, 0) for i in range(1, 13)])
     assert names(t) == ["p%02d" % i for i in range(12, 2, -1)], names(t)

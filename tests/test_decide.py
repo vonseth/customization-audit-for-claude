@@ -189,6 +189,42 @@ def test_search():
     assert row(d, "plugins", "pair", source="own-skill")["discussed"] is True
 
 
+def test_exact_entry():
+    """A name that is written out never changes another entry (found by the review of 1.8.0)."""
+    d = folder()
+    ok(d, "X (a)", "remove", "--reason", "z")
+    refused(d, "X (a)", "remove", "--reason", "z", say="already recorded as removed")
+    refused(d, "old", "remove", "--reason", "z", say="already recorded as removed")
+    plugins = [{"name": "docs@one", "source": "local", "status": "installed"},
+               {"name": "docs@two", "source": "local", "status": "removed"},
+               {"name": "bare", "source": "local", "status": "installed"},
+               {"name": "org", "source": "desktop", "status": "installed", "organization": "Org"},
+               {"name": "org", "source": "desktop", "status": "installed", "organization": "Org Two"}]
+    d = folder(html=SD.write_blocks(TEMPLATE, dict(SD.EMPTY, plugins=plugins)))
+    refused(d, "docs@two", "remove", "--reason", "z", say="already recorded as removed")
+    refused(d, "docs@three", "remove", "--reason", "z", say="no open entry")
+    ok(d, "docs", "keep", "--reason", "z")             # a part of the name
+    ok(d, "bare@market", "keep", "--reason", "z")      # the page holds only a part
+    assert [r.get("discussed") for r in data(d)["plugins"][:3]] == [True, None, True]
+    ok(d, "org", "keep", "--reason", "z", "--organization", "Org")
+    ok(d, "org", "keep", "--reason", "z", "--organization", "Org Two")
+    refused(d, "org", "keep", "--reason", "z", "--organization", "Or", say="matches 2")
+    # the label of an entry changed since the row was written: a hint instead of silence
+    plugins = [{"name": "a", "source": s, "status": "installed"} for s in ("local", "own-skill")]
+    d = folder(html=SD.write_blocks(TEMPLATE, dict(SD.EMPTY, plugins=plugins)), notes=text(d, "notes.md").replace(
+        "| bare |", "| a [plugins] |"))
+    assert "does not clearly say" in ok(d, "a", "remove", "--source", "local", "--reason", "z") and "a [plugins] |" in text(d, "notes.md")
+    # characters that only look like line ends stay as they are
+    d = folder(report="# R\n\nold\u2028text\x0cmore\n\n## Changes made\n\n- x\n")
+    refused(d, "alpha", "keep", "--reason", "one\u2028two", say="one line")
+    ok(d, "alpha", "keep", "--reason", "fine")
+    assert "old\u2028text\x0cmore\n" in text(d, "reports/audit-report.md")
+    for block, value in (("meta", None), ("meta", []), ("overlaps", None), ("overlaps", {"fields": [{"topic": "t"}]})):
+        d = folder(html=SD.pattern(block).sub(lambda m: m.group(1) + json.dumps(value) + m.group(3), TEMPLATE))
+        rc, out = run(d, "alpha", "remove", "--reason", "x")
+        assert rc == 1 and "Traceback" not in out and "ERROR" in out, (block, value, out)
+
+
 def test_refusals():
     d = folder()
     refused(d, "alpha", "keep", "--reason", "two\nlines", say="one line")
@@ -325,7 +361,7 @@ def test_restore():
         refused(d, "alpha", "keep", "--reason", "x", say="symbolic link")
 
 
-tests = [test_plugins, test_other_blocks, test_search, test_refusals, test_topics, test_report, test_table, test_restore]
+tests = [test_plugins, test_other_blocks, test_search, test_exact_entry, test_refusals, test_topics, test_report, test_table, test_restore]
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     for res in [pool.submit(t) for t in tests]:  # every test has its own folders
         res.result()

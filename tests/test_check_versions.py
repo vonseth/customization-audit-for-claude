@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+sys.dont_write_bytecode = True
 import check_versions  # noqa: E402
 
 HAVE_GIT = shutil.which("git") is not None

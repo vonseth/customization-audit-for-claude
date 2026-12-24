@@ -38,7 +38,7 @@ Checks (the expected values are computed from the JSON data blocks of the page):
      number, every entry without it shows no such row.
  16  Clean-up candidates (always runs): the list holds the expected entries in the expected order with their tokens and
      calls (both languages), the number of entries that cannot be rated and the counted period; the section numbers
-     run from 01 without a gap and every "section NN — Name" in the text names an existing one.
+     run from 01 without a gap and every "section NN — Name" in the fixed texts names an existing one.
 
 Output: one line per check, PASS, WARN or FAIL, with details. Exit code 1 if any check fails, else 0.
 The file is not changed. Standard library only.
@@ -616,11 +616,10 @@ def check_cleanup(text, data):
     for r in data["plugins"] + data["claudeai-skills"]:
         if r["status"] not in ("installed", "active") or r["discussed"]:
             continue
-        n = re.search(r"\d[\d.,]*", r["tokens"].en)
-        if n is None or r["usage_count"] is None:
+        tokens, calls = bo.first_number(r["tokens"]), r["usage_count"]
+        if tokens is None or r["usage_count"] is None:
             unrated += 1
             continue
-        tokens, calls = int(re.sub(r"[.,]", "", n.group(0))), r["usage_count"]
         # without calls first, by tokens; then tokens per call (stable sort: data order for equal values)
         want.append(((0, -tokens) if not calls else (1, -tokens / calls), r["name"], tokens, calls))
     want = [w[1:] for w in sorted(want, key=lambda w: w[0])][:10]
@@ -653,7 +652,8 @@ def check_cleanup(text, data):
     if [x[0] for x in labels] != ["%02d" % i for i in range(1, len(labels) + 1)] or any(x[0] != x[2] for x in labels):
         problems.append("section numbers are not 01, 02, ... in both languages: %s" % [x[0] for x in labels])
     known = {(x[0], x[1]) for x in labels} | {(x[2], x[3]) for x in labels}
-    for no, rest in re.findall(r"(?:section|Abschnitt) (\d\d) — ([^<]*)", text):
+    fixed = re.sub(r"<!-- AUTO:(\S+):START -->.*?<!-- AUTO:\1:END -->|<script.*?</script>", "", text, flags=re.S)
+    for no, rest in re.findall(r"(?:section|Abschnitt) (\d\d) — ([^<]*)", fixed):  # not in the user's own texts
         if not any(no == k and rest.startswith(name) for k, name in known):
             problems.append("reference to a section that does not exist: %s — %s" % (no, rest[:30]))
     return problems, len(want)

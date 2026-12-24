@@ -223,8 +223,7 @@ def main():
 
     # connector IDs -> names
     servers = {name.split("__")[1] for name, _inp, _ts in tool_uses.values() if name.startswith("mcp__")}
-    connector = {u: " ".join(n.split()) for u, n in
-                 mcp_cost.lookup_connectors({s for s in servers if mcp_cost.UUID.match(s)}).items()}
+    connector = mcp_cost.connector_names(servers)
 
     # aggregate
     skill_counts, skill_last = collections.Counter(), {}

@@ -127,6 +127,11 @@ def lookup_connectors(uuids):
     return found
 
 
+def connector_names(servers):
+    """{lower-case ID: name} for the server names that are connector IDs; the name fits into one table cell."""
+    return {u: " ".join(n.split()) for u, n in lookup_connectors({s for s in servers if UUID.match(s)}).items()}
+
+
 def resolve_tools(tools):
     """Replaces UUID server names by connector names. Returns (new tools, number of IDs resolved or None)."""
     ids = {s for s, _, _ in tools if UUID.match(s)}
