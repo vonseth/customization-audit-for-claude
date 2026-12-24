@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2.1.1 – 2026-12-25
+
+### Fixed
+
+- `import_data.py --export` with damaged data (a block of the wrong type) says so, names the command that shows the place, and writes nothing. It used to end in a traceback after writing the file.
+- `/customization-audit:audit`: after loading the sample data, Claude is told that it is in `audit-data.json`; in a test it had called the file empty. `CLAUDE.md` (for development) is shorter.
+
 ## 2.1.0 – 2026-12-24
 
 Your audit data is now in a file of its own, `audit-data.json`, next to the overview page. The page is only built from it. Until now the data was inside the page.

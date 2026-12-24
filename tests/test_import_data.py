@@ -89,4 +89,22 @@ newer.write_text(t[:m.start(2)] + '{"schema_version": 999}' + t[m.end(2):], enco
 rc, out, err = run("--export", W / "newer-export.json", newer)
 assert rc == 1 and "newer version" in err and "Traceback" not in err and not (W / "newer-export.json").exists(), (rc, err)
 
+# (e) damaged data (a block of the wrong type): --export says so and writes nothing; it used to end in a traceback
+# after the file was already written
+BLOCKS = json.loads(dest.read_text(encoding="utf-8"))
+damaged = W / "damaged"
+damaged.mkdir()
+page = damaged / "audit-overview.html"
+shutil.copyfile(PAGE, page)
+out_file = W / "damaged-export.json"
+for block, value in (("plugins", None), ("plugins", [1]), ("overlaps", []), ("overlaps", {"fields": [1]}),
+                     ("overlaps", {"fields": [{"members": None}]}), ("history", None), ("open-items", None)):
+    (damaged / "audit-data.json").write_text(json.dumps(dict(BLOCKS, **{block: value})), encoding="utf-8")
+    rc, out, err = run("--export", out_file, page)
+    assert rc == 1 and out == "" and "Traceback" not in err and not out_file.exists(), (block, value, rc, out, err)
+    assert all(w in err for w in ("ERROR", "Nothing was written", "build_overview.py", str(page))), (block, value, err)
+    dest.write_text("precious", encoding="utf-8")
+    rc, out, err = run("--export", dest, "--force", page)
+    assert rc == 1 and dest.read_text(encoding="utf-8") == "precious", (block, value, rc, err)
+
 print("test_import_data: OK")

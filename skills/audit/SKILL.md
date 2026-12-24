@@ -30,7 +30,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/audit/rules.md` completely. The rules are bin
 
 If `<data>/audit-data.json` holds no data (all blocks empty) and no sample, ask the user **once**: "Do you want to see the sample overview first (fictional data), or start your first audit right away?"
 
-- Sample first: run `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/sample_data.py" load "<data>/audit-overview.html"`, tell the user to open the page and explain what they see. When they are done, run the same command with `remove` instead of `load`.
+- Sample first: run `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/sample_data.py" load "<data>/audit-overview.html"`, tell the user to open the page and explain what they see. The sample is now in `<data>/audit-data.json` and on the page, so do not call that file empty or untouched; `notes.md` and the reports are unchanged. When they are done, run the same command with `remove` instead of `load`.
 - `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/sample_data.py" status "<data>/audit-overview.html"` shows whether the sample is loaded. Remove it before the real audit.
 
 ## 4. Audit or single request

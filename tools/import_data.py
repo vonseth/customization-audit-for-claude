@@ -179,11 +179,17 @@ def do_export(dest, page, force=False):
         return 1
     blocks = SD.load_blocks(page)
     blocks = SCHEMA.migrate(blocks, SCHEMA.version_of(blocks))  # always written with schema_version
+    try:
+        summary = counts(blocks)  # before writing: fails if a block has the wrong type
+    except (TypeError, AttributeError):
+        print("ERROR: the data of %s is damaged (a block has the wrong type). Nothing was written.\n"
+              "This command names the place:\n  python3 -I tools/build_overview.py \"%s\"" % (page, page), file=sys.stderr)
+        return 1
     with open(dest, "w", encoding="utf-8", newline="\n") as f:
         json.dump(blocks, f, ensure_ascii=False, indent=2)
         f.write("\n")
     print("Exported the data of %s to %s" % (page, dest))
-    for label, n, extra in counts(blocks):
+    for label, n, extra in summary:
         print("  %-24s %3d  %s" % (label, n, extra))
     return 0
 
