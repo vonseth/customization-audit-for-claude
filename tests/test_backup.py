@@ -117,7 +117,8 @@ assert rc == 1 and "outside your home folder" in out and not (out_dir / "x").exi
 # still refused: relative paths, "..", system locations
 for n, o in (("rel", "relative/x.txt"), ("dots", str(HOME / ".." / "x.txt")), ("root", "/"),
              ("etc", "/etc/hosts"), ("usr", "/usr/local/x"), ("sys", "/System/x")) + (
-             (("lib", "/Library/x"),) if sys.platform == "darwin" else ()):
+             (("lib", "/Library/x"),) if sys.platform == "darwin" else ()) + (
+             (("win", "C:\\Windows\\x"), ("nodrive", "\\Users\\x"), ("drive", "C:\\")) if os.name == "nt" else ()):
     (BK / ("bad-%s-2026-01-01" % n) / "1").mkdir(parents=True)
     (BK / ("bad-%s-2026-01-01" % n) / "1" / "x").write_text("pwn")
     fake_backup("bad-%s-2026-01-01" % n, [{"original": o, "stored": "1/x", "type": "file", "sha256": "0", "size": 3}])

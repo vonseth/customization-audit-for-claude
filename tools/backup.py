@@ -244,7 +244,8 @@ def resolved_original(orig, typ="file"):
 
 def check_original(orig, typ="file"):
     """Refuse relative paths, paths with '..' and system locations. Return True if outside the home folder."""
-    if not os.path.isabs(orig):
+    # Windows: "/etc/x" has no drive and is no complete path; isabs() accepts it before Python 3.13
+    if not os.path.isabs(orig) or (os.name == "nt" and not os.path.splitdrive(orig)[0]):
         raise Refused("manifest refused: original path is not absolute: %s" % orig)
     if ".." in re.split(r"[\\/]", orig):
         raise Refused("manifest refused: original path contains '..': %s" % orig)

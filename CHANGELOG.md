@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Statements on privacy and network: the scripts upload nothing; only on request does Claude upload the overview.
 
+### Fixed
+
+- `backup.py restore` on Windows with Python 3.12 or older: a manifest with a path without a drive (such as `/etc/hosts`) is refused, as with newer versions. Found by the first test run on Windows.
+
 ## 1.7.0 – 2026-12-24
 
 ### Added
