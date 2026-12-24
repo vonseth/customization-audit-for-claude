@@ -19,7 +19,8 @@ Output (sections, tab-separated rows):
   SKILLS           skill, calls, last use      (tool_use "Skill")
   SLASH            command, count, last use, builtin|custom
   AGENTS           subagent type, calls, last use
-  MCP_SERVERS      server, calls, last use
+  MCP_SERVERS      server, calls, last use    (connector IDs are shown as names if the desktop app's local
+                   session files know them, see lookup_connectors() in tools/mcp_cost.py; otherwise as the ID)
   MCP_TOOLS        tool, calls (top 60)
   OTHER_TOOLS_TOP  tool, calls (top 25)
 Tool calls are de-duplicated by their tool_use id.
@@ -39,6 +40,7 @@ import sys
 
 sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mcp_cost  # noqa: E402
 import paths  # noqa: E402
 
 BUILTIN = {"clear", "help", "model", "config", "mcp", "init", "compact",
@@ -219,6 +221,11 @@ def main():
     else:
         paths.note("%s not found, skipped" % history)
 
+    # connector IDs -> names
+    servers = {name.split("__")[1] for name, _inp, _ts in tool_uses.values() if name.startswith("mcp__")}
+    connector = {u: " ".join(n.split()) for u, n in
+                 mcp_cost.lookup_connectors({s for s in servers if mcp_cost.UUID.match(s)}).items()}
+
     # aggregate
     skill_counts, skill_last = collections.Counter(), {}
     agent_counts, agent_last = collections.Counter(), {}
@@ -237,7 +244,8 @@ def main():
                 agent_last[s] = ts
         elif name.startswith("mcp__"):
             parts = name.split("__")
-            server = parts[1] if len(parts) > 1 else "?"
+            server = parts[1] = connector.get(parts[1].lower(), parts[1])
+            name = "__".join(parts)
             mcp_server_counts[server] += 1
             mcp_tool_counts[name] += 1
             if ts and (server not in mcp_last or ts > mcp_last[server]):

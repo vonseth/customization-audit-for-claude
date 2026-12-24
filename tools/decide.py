@@ -123,7 +123,6 @@ def change_blocks(blocks, block, row, decision, reason):
         row["removal_reason" if decision == "remove" else "note"] = reason
         return {block}
     if block == "claudeai-skills":
-        del row["discussed"]  # no such key in this block
         row["assessment"] = reason
     else:
         row["recommendation"] = reason

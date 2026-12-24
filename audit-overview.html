@@ -224,7 +224,14 @@ details#sg-mcp-off>summary h4{margin:0}
 .e-details dt{color:var(--muted)}
 .e-details dd{margin:0}
 
-/* Section 03 Overlaps: topics that open to show the rating */
+/* Section 03 Clean-up: one row per candidate */
+.cleanup{list-style:none;margin:0 0 var(--s-md);padding:0;border-top:1px solid var(--hairline)}
+.cleanup li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px var(--s-lg);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline);margin:0;font-size:16px}
+.cu-name{color:var(--ink);font-weight:500;overflow-wrap:anywhere;min-width:0}
+.cu-src{color:var(--muted);font-weight:400}
+.cu-why{color:var(--body);font-variant-numeric:tabular-nums}
+
+/* Section 04 Overlaps: topics that open to show the rating */
 .ov-cards{margin:var(--s-lg) 0}
 .ov-legend{display:flex;gap:var(--s-lg);font-size:13px;color:var(--muted);margin:0 0 var(--s-sm)}
 .ov-legend>span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:var(--s-xs);vertical-align:-1px;background:var(--accent)}
@@ -326,6 +333,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
   .value b{font-size:48px}
   .tokencard{padding:var(--s-lg)}
   .open-items li{padding:var(--s-md) var(--s-lg)}
+  .cleanup li{flex-direction:column}
   dl.terms{grid-template-columns:1fr}
   dl.terms dt{border-bottom:0;padding-bottom:0}
   dl.terms dd{padding-top:4px}
@@ -357,13 +365,14 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 <nav id="jumpbar" aria-label="Jump to a section" data-attr="aria-label" data-en="Jump to a section" data-de="Zu einem Abschnitt springen">
 <a href="#open-items"><span lang="en">Open items</span><span lang="de">Offene Punkte</span></a>
 <a href="#tokens">Tokens</a>
+<a href="#cleanup"><span lang="en">Clean-up</span><span lang="de">Aufräumen</span></a>
 <a href="#overlaps"><span lang="en">Overlaps</span><span lang="de">Überschneidungen</span></a>
 <a href="#customizations"><span lang="en">Customizations</span><span lang="de">Anpassungen</span></a>
 <a href="#documentation"><span lang="en">Help</span><span lang="de">Hilfe</span></a>
 <span id="langswitch" role="group" aria-label="Language" data-attr="aria-label" data-en="Language" data-de="Sprache" hidden><button type="button" data-l="de" aria-pressed="false">DE</button><span aria-hidden="true">|</span><button type="button" data-l="en" aria-pressed="true">EN</button></span>
 </nav>
 <header>
-<h1><span lang="en">Customization Audit for Claude</span><span lang="de">Anpassungsaudit für Claude</span><!-- AUTO:VERSION:START --> <span class="count version">1.6.1</span><!-- AUTO:VERSION:END --></h1>
+<h1><span lang="en">Customization Audit for Claude</span><span lang="de">Anpassungsaudit für Claude</span><!-- AUTO:VERSION:START --> <span class="count version">1.7.0</span><!-- AUTO:VERSION:END --></h1>
 <p class="sub"><!-- AUTO:ASOF:START --><span lang="en">As of —.</span><span lang="de">Stand —.</span><!-- AUTO:ASOF:END --><br><span lang="en">Inventory of all Claude customizations: plugins, skills, MCP servers and candidates.</span><span lang="de">Bestand aller Claude-Anpassungen: Plugins, Skills, MCP-Server und Kandidaten.</span></p>
 <div class="cards">
 <!-- AUTO:KPIS:START -->
@@ -394,8 +403,17 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 <!-- AUTO:TOKENS:END -->
 </section>
 
+<section class="block" id="cleanup">
+<p class="label"><span lang="en">03 — Clean-up</span><span lang="de">03 — Aufräumen</span></p>
+<h2><span lang="en">Clean-up candidates</span><span lang="de">Aufräumkandidaten</span></h2>
+<p class="intro"><span lang="en">Plugins and skills that cost context in every session and are used little or not at all: at most ten, only what has not been discussed yet. A place on the list is a reason to talk about it, not a verdict.</span><span lang="de">Plugins und Skills, die in jeder Sitzung Kontext kosten und wenig oder gar nicht genutzt werden: höchstens zehn, nur noch nicht Besprochenes. Ein Platz auf der Liste ist ein Anlass zum Besprechen, kein Urteil.</span></p>
+<!-- AUTO:CLEANUP:START -->
+<p class="empty"><span lang="en">No audit yet. Start with the first audit in <a href="https://github.com/vonseth/customization-audit-for-claude/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">Getting started</a>.</span><span lang="de">Noch kein Audit. Beginne mit dem ersten Audit in <a href="https://github.com/vonseth/customization-audit-for-claude/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">Erste Schritte</a>.</span></p>
+<!-- AUTO:CLEANUP:END -->
+</section>
+
 <section class="block" id="overlaps">
-<p class="label"><span lang="en">03 — Overlaps</span><span lang="de">03 — Überschneidungen</span></p>
+<p class="label"><span lang="en">04 — Overlaps</span><span lang="de">04 — Überschneidungen</span></p>
 <h2><span lang="en">Where customizations overlap</span><span lang="de">Wo sich Anpassungen überschneiden</span></h2>
 <p class="intro"><span lang="en">Several customizations for the same task cost context several times and can compete for a request. Per topic: who belongs to it, what it costs and who is responsible when; opened, the rating of each customization.</span><span lang="de">Mehrere Anpassungen für dieselbe Aufgabe kosten mehrfach Kontext und können um eine Anfrage konkurrieren. Je Themenfeld: wer dazugehört, was es kostet und wer wann zuständig ist; aufgeklappt die Bewertung je Anpassung.</span></p>
 <!-- AUTO:OVERLAPS:START -->
@@ -404,7 +422,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 </section>
 
 <section class="block" id="customizations">
-<p class="label"><span lang="en">04 — Customizations</span><span lang="de">04 — Anpassungen</span></p>
+<p class="label"><span lang="en">05 — Customizations</span><span lang="de">05 — Anpassungen</span></p>
 <h2><span lang="en">Installed and candidates</span><span lang="de">Bestand und Kandidaten</span></h2>
 <p class="intro"><span lang="en">All plugins, skills and MCP servers with status, tokens and purpose; open an entry for details and the recommendation.</span><span lang="de">Alle Plugins, Skills und MCP-Server mit Status, Tokens und Zweck; zum Aufklappen für Einzelheiten und Empfehlung.</span></p>
 <details class="legend-fold"><summary><span lang="en">What do the labels mean?</span><span lang="de">Was bedeuten die Etiketten?</span></summary>
@@ -440,7 +458,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 <!-- AUTO:LIST:END -->
 </section>
 
-<details class="fold" id="documentation"><summary><div><p class="label"><span lang="en">05 — Documentation</span><span lang="de">05 — Dokumentation</span></p><h2><span lang="en">Files of this project</span><span lang="de">Dateien des Projekts</span></h2></div></summary>
+<details class="fold" id="documentation"><summary><div><p class="label"><span lang="en">06 — Documentation</span><span lang="de">06 — Dokumentation</span></p><h2><span lang="en">Files of this project</span><span lang="de">Dateien des Projekts</span></h2></div></summary>
 <div class="content">
 <p><span lang="en">The documentation is in English.</span><span lang="de">Die Dokumentation ist englisch.</span></p>
 <table>
@@ -466,7 +484,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 </div>
 </details>
 
-<details class="fold" id="glossary"><summary><div><p class="label"><span lang="en">06 — Glossary</span><span lang="de">06 — Begriffe</span></p><h2><span lang="en">What the words mean</span><span lang="de">Was die Wörter bedeuten</span></h2></div></summary>
+<details class="fold" id="glossary"><summary><div><p class="label"><span lang="en">07 — Glossary</span><span lang="de">07 — Begriffe</span></p><h2><span lang="en">What the words mean</span><span lang="de">Was die Wörter bedeuten</span></h2></div></summary>
 <div class="content">
 <dl class="terms">
 <dt><span lang="en">Customization</span><span lang="de">Anpassung</span></dt><dd><span lang="en">Umbrella term for everything that extends Claude: plugins, skills, MCP servers.</span><span lang="de">Sammelbegriff für alles, was Claude erweitert: Plugins, Skills, MCP-Server.</span></dd>
@@ -494,7 +512,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 <dt><span lang="en">Sub-agent</span><span lang="de">Sub-Agent</span></dt><dd><span lang="en">A helper agent Claude starts for one part of the audit, with the smallest model that fits the work.</span><span lang="de">Ein Hilfsagent, den Claude für einen Teil des Audits startet, mit dem kleinsten Modell, das zur Arbeit passt.</span></dd>
 <dt><span lang="en">Backup</span><span lang="de">Sicherung</span></dt><dd><span lang="en">A copy of what is about to change, in <code>~/.claude/backups/&lt;reason&gt;-&lt;date&gt;/</code>, made before every change with <code>backup.py</code>.</span><span lang="de">Eine Kopie dessen, was sich ändern soll, in <code>~/.claude/backups/&lt;Anlass&gt;-&lt;Datum&gt;/</code>, vor jeder Änderung mit <code>backup.py</code> angelegt.</span></dd>
 <dt><span lang="en">Manifest</span><span lang="de">Manifest</span></dt><dd><span lang="en">The file <code>manifest.json</code> in a backup folder: original path, stored copy, type, checksum and size of every item. Restore uses it; older backups have none.</span><span lang="de">Die Datei <code>manifest.json</code> in einem Sicherungsordner: Originalpfad, gespeicherte Kopie, Art, Prüfsumme und Größe jedes Eintrags. Die Wiederherstellung nutzt sie; ältere Sicherungen haben keine.</span></dd>
-<dt><span lang="en">Snapshot</span><span lang="de">Momentaufnahme</span></dt><dd><span lang="en">One entry in the history of your audits: date, permanent tokens, installed, removed and candidates. Stored by <code>history.py</code> at the end of an audit.</span><span lang="de">Ein Eintrag im Verlauf deiner Audits: Datum, Dauer-Tokens, installiert, entfernt und Kandidaten. <code>history.py</code> speichert ihn am Ende eines Audits.</span></dd>
+<dt><span lang="en">Snapshot</span><span lang="de">Momentaufnahme</span></dt><dd><span lang="en">One entry in the history of your audits: date, permanent tokens, installed, removed and candidates, and the tokens and calls of each entry. Stored by <code>history.py</code> at the end of an audit.</span><span lang="de">Ein Eintrag im Verlauf deiner Audits: Datum, Dauer-Tokens, installiert, entfernt und Kandidaten sowie Tokens und Aufrufe je Eintrag. <code>history.py</code> speichert ihn am Ende eines Audits.</span></dd>
 <dt><span lang="en">Deferred</span><span lang="de">Zurückgestellt</span></dt><dd><span lang="en">Tools that are not loaded at the start of a session but only when needed. They cost no permanent context until used; <code>/context</code> reports them separately.</span><span lang="de">Werkzeuge, die nicht zu Beginn einer Sitzung geladen werden, sondern erst bei Bedarf. Sie kosten bis zur Nutzung keinen Dauerkontext; <code>/context</code> weist sie getrennt aus.</span></dd>
 <dt><span lang="en">Schema version</span><span lang="de">Schemaversion</span></dt><dd><span lang="en">The data format of the page data, stored as <code>schema_version</code> in the block <code>data-meta</code>. A missing value means schema 0 (data from versions before 1.4.0). Update, import and <code>migrate</code> bring the data to the format the tools expect.</span><span lang="de">Das Datenformat der Seitendaten, gespeichert als <code>schema_version</code> im Block <code>data-meta</code>. Ein fehlender Wert bedeutet Schema 0 (Daten aus Versionen vor 1.4.0). Update, Import und <code>migrate</code> bringen die Daten in das Format, das die Werkzeuge erwarten.</span></dd>
 <dt><span lang="en">Data folder</span><span lang="de">Datenordner</span></dt><dd><span lang="en"><code>~/.claude/customization-audit/</code>, where the plugin keeps this page, <code>notes.md</code> and <code>reports/</code>. It is separate from the plugin and survives updates and an uninstall.</span><span lang="de"><code>~/.claude/customization-audit/</code>: Dort liegen beim Plugin diese Seite, <code>notes.md</code> und <code>reports/</code>. Er ist vom Plugin getrennt und übersteht Updates und eine Deinstallation.</span></dd>
@@ -506,7 +524,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 </div>
 </details>
 
-<details class="fold" id="usage"><summary><div><p class="label"><span lang="en">07 — Usage</span><span lang="de">07 — Verwendung</span></p><h2><span lang="en">How do I use the audit?</span><span lang="de">Wie verwende ich das Audit?</span></h2></div></summary>
+<details class="fold" id="usage"><summary><div><p class="label"><span lang="en">08 — Usage</span><span lang="de">08 — Verwendung</span></p><h2><span lang="en">How do I use the audit?</span><span lang="de">Wie verwende ich das Audit?</span></h2></div></summary>
 <div class="content">
 <p class="intro"><span lang="en">The audit keeps your Claude customizations lean and safe. You need no technical knowledge: type <code>/customization-audit:audit</code> in a Claude Code session, followed by what you want in your own words (in a ZIP copy: open a session in the project folder and just say it). Claude explains first, asks next and changes something only after your yes; before that it makes a backup.</span><span lang="de">Das Audit hält deine Claude-Anpassungen schlank und sicher. Technik brauchst du dafür nicht: Gib in einer Claude-Code-Sitzung <code>/customization-audit:audit</code> ein und dahinter in eigenen Worten, was du möchtest (in einer ZIP-Kopie: Öffne eine Sitzung im Projektordner und sag es einfach). Claude erklärt zuerst, fragt dann und ändert erst nach deinem Ja; vorher legt es eine Sicherung an.</span></p>
 <dl class="terms">
@@ -526,7 +544,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 <dt><span lang="en">Store a snapshot (history)</span><span lang="de">Momentaufnahme speichern (Verlauf)</span></dt><dd><span lang="en">At the end of an audit say “Store a snapshot” or run <code>python3 -I tools/history.py snapshot</code>. It keeps date, tokens and counts. From two snapshots on the token card shows a timeline.</span><span lang="de">Sag am Ende eines Audits „Speichere eine Momentaufnahme“ oder führe <code>python3 -I tools/history.py snapshot</code> aus. Es merkt sich Datum, Tokens und Anzahlen. Ab zwei Einträgen zeigt die Token-Karte einen Verlauf.</span></dd>
 <dt><span lang="en">Back up and restore</span><span lang="de">Sichern und wiederherstellen</span></dt><dd><span lang="en">Before every change Claude runs <code>python3 -I tools/backup.py create</code> and saves to <code>~/.claude/backups/</code>. To undo, say “Restore the backup XY”: Claude shows what would be overwritten and you confirm with “y”. Nothing is restored without that.</span><span lang="de">Vor jeder Änderung führt Claude <code>python3 -I tools/backup.py create</code> aus und sichert nach <code>~/.claude/backups/</code>. Zum Zurücknehmen sag „Spiele die Sicherung XY zurück“: Claude zeigt, was überschrieben würde, und du bestätigst mit „y“. Ohne das wird nichts zurückgespielt.</span></dd>
 <dt><span lang="en">Update to a new version</span><span lang="de">Auf eine neue Version aktualisieren</span></dt><dd><span lang="en">Plugin: <code>claude plugin marketplace update customization-audit</code>, then <code>claude plugin update customization-audit@customization-audit</code>. The next <code>/customization-audit:audit</code> brings this page to the new version, with a backup first. ZIP copy: Copies of version 1.3.0 or older do not contain <code>update.py</code> yet: for the first move to 1.4.0, download 1.4.0 and use the manual path once (export, import, copy <code>reports/</code> and your <code>CLAUDE.md</code> decisions by hand); from 1.4.0 on, <code>update.py</code> does this for you. Say “Is there a new version of the project?” or run <code>python3 -I tools/update.py check</code>. To update, say “Update the project” (<code>update.py apply</code>): you see a preview and confirm, a full backup is made first, your data and your own <code>CLAUDE.md</code> sections are kept, and a failed update is restored automatically. <code>update.py rollback</code> undoes the last update; it also reverts reports and data created since the update (a safety backup is made first). This is the only tool that uses the network (read-only, api.github.com).</span><span lang="de">Plugin: <code>claude plugin marketplace update customization-audit</code>, danach <code>claude plugin update customization-audit@customization-audit</code>. Der nächste Aufruf von <code>/customization-audit:audit</code> bringt diese Seite auf die neue Version, vorher mit Sicherung. ZIP-Kopie: Kopien der Version 1.3.0 oder älter enthalten noch kein <code>update.py</code>: Für den ersten Wechsel auf 1.4.0 lädst du 1.4.0 herunter und gehst einmal den manuellen Weg (Export, Import, <code>reports/</code> und deine <code>CLAUDE.md</code>-Entscheidungen von Hand kopieren); ab 1.4.0 übernimmt das <code>update.py</code>. Sag „Gibt es eine neue Version des Projekts?“ oder führe <code>python3 -I tools/update.py check</code> aus. Zum Aktualisieren sag „Aktualisiere das Projekt“ (<code>update.py apply</code>): Du siehst eine Vorschau und bestätigst, vorher wird eine vollständige Sicherung angelegt, deine Daten und deine eigenen Abschnitte in der <code>CLAUDE.md</code> bleiben erhalten, und ein fehlgeschlagenes Update wird automatisch zurückgespielt. <code>update.py rollback</code> nimmt das letzte Update zurück; dabei werden auch Berichte und Daten zurückgesetzt, die seit dem Update entstanden sind (vorher wird eine Sicherung angelegt). Es ist das einzige Werkzeug mit Netzzugriff (nur lesend, api.github.com).</span></dd>
-<dt><span lang="en">Read what happened</span><span lang="de">Nachlesen, was passiert ist</span></dt><dd><span lang="en">Every change is in the report with date and reason (section 05 — Documentation).</span><span lang="de">Jede Änderung steht mit Datum und Grund im Bericht (Abschnitt 05 — Dokumentation).</span></dd>
+<dt><span lang="en">Read what happened</span><span lang="de">Nachlesen, was passiert ist</span></dt><dd><span lang="en">Every change is in the report with date and reason (section 06 — Documentation).</span><span lang="de">Jede Änderung steht mit Datum und Grund im Bericht (Abschnitt 06 — Dokumentation).</span></dd>
 </dl>
 </div>
 </details>
@@ -538,7 +556,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
 </footer>
 
 <!-- Data blocks. Keys and rules: see the docstring of tools/build_overview.py. Edit them, then run: python3 -I tools/build_overview.py -->
-<script type="application/json" id="data-meta">{"as_of": null, "schema_version": 1}</script>
+<script type="application/json" id="data-meta">{"as_of": null, "schema_version": 2}</script>
 <script type="application/json" id="data-plugins">[]</script>
 <script type="application/json" id="data-claudeai-skills">[]</script>
 <script type="application/json" id="data-mcp">[]</script>

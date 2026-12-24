@@ -59,6 +59,17 @@ assert rc == 0 and "2026-01-15" in out and "4200" in out, out
 rc, out = run("history.py", "snapshot", "--date", "2026-02-01", "--note", "test note", page)
 assert rc == 0, out
 h = history_block(page)
+sample = json.loads((ROOT / "examples" / "sample-data.json").read_text(encoding="utf-8"))
+items, period = h[-1].pop("items"), h[-1].pop("usage_period")
+assert period == sample["meta"]["usage_period"]
+want = []
+for block in ("plugins", "claudeai-skills", "mcp"):
+    for r in sample[block]:
+        if r["status"] != "removed":
+            tokens = r.get("context_tokens") if block == "mcp" else int(r["tokens"].strip("~"))
+            want.append((block, r["name"], r.get("source"), r["status"], tokens, r.get("usage_count")))
+assert [(i["block"], i["name"], i.get("source"), i["status"], i["tokens"], i["usage_count"]) for i in items] == want
+assert any(i["status"] == "disabled" for i in items) and all("source" in i for i in items if i["block"] == "plugins")
 assert len(h) == 5 and h[-1] == {"date": "2026-02-01", "tokens": 4200, "installed": 19, "removed": 2,
                                   "candidates": 5, "note": "test note"}, h[-1]
 assert rows(page) == (5, True)

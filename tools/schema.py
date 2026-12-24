@@ -8,8 +8,10 @@ versions before 1.4.0). CURRENT is the version this copy of the tools writes. To
 raise CURRENT, add a step to MIGRATIONS (key = the version it migrates FROM) and describe it in CHANGELOG.md.
 
   1  first versioned schema; identical in content to schema 0 (migration only stamps the version)
+  2  optional fields added, nothing changed or removed (migration only stamps the version): usage_count in plugins,
+     claudeai-skills and mcp; discussed in claudeai-skills; usage_period in meta; items and usage_period in history
 """
-CURRENT = 1
+CURRENT = 2
 
 
 def version_of(blocks):
@@ -27,7 +29,11 @@ def _from_0(data):
     return data  # nothing changes in the content; the version stamp is set by migrate()
 
 
-MIGRATIONS = {0: _from_0}
+def _from_1(data):
+    return data  # version 2 only adds optional fields
+
+
+MIGRATIONS = {0: _from_0, 1: _from_1}
 
 
 def migrate(data, from_version):

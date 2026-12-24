@@ -6,7 +6,7 @@ Usage:  python3 -I tools/build_overview.py [path-to-html]
 
 The generator reads the JSON blocks, validates them, and replaces ONLY the content between the
 AUTO markers (<!-- AUTO:NAME:START --> ... <!-- AUTO:NAME:END -->): SAMPLE, ASOF, KPIS, OPEN-ITEMS, TOKENS,
-OVERLAPS, LIST and STYLE. Everything else (fixed bilingual texts, glossary, usage, documentation
+CLEANUP, OVERLAPS, LIST and STYLE. Everything else (fixed bilingual texts, glossary, usage, documentation
 table, footer, JSON blocks) is left byte for byte as it is. On any error it prints "ERROR: ..." and
 exits with 1; the file stays unchanged. It writes only when something changes (temporary file, then
 rename) and prints "unchanged" otherwise, so a second run is a no-op. Standard library only.
@@ -33,9 +33,11 @@ data-meta   object
                                                         if null, tokens.measured_on is used, else "As of -"
   sample         bool   true = the page holds fictional sample data (tools/sample_data.py); a bilingual
                         notice is shown at the top of the page (default false)
-  schema_version int    data format version (tools/schema.py, currently 1); a missing value means data from
+  schema_version int    data format version (tools/schema.py, currently 2); a missing value means data from
                         before 1.4.0 (tools/import_data.py and tools/update.py migrate it); a higher number than
                         the tools know is an error
+  usage_period   object {"from": date, "to": date}   optional, the period in which the calls of usage_count were
+                        counted (line PERIOD of tools/count_usage.py)
 
 data-plugins   list of objects, one per installed or removed plugin / own skill
   name*          string
@@ -48,20 +50,23 @@ data-plugins   list of objects, one per installed or removed plugin / own skill
   external_data  T        external data sources; "-" or empty = none (feeds the filter "With external data")
   tokens         string|int|T   permanent context, e.g. "~1,550"; the first number (separators ignored) sorts
   usage          T
+  usage_count    int >= 0   optional, counted calls; 0 only if the entry can be assigned for sure and does not occur,
+                        otherwise leave the key out (counting rule: docs/review-guide.md). Feeds "Clean-up candidates"
   recommendation T        shown in the details; in the removed archive it is the reason / replacement column
   overlaps_with  T
   purpose        T        column "Purpose" in the lists; in the removed archive shown in the details
 
 data-claudeai-skills   list of objects, skills managed on claude.ai
   name*, status* ("active" | "removed"), organization, category (T), purpose (T), tokens,
-  overlaps_with (T), assessment (T: recommendation / reason)
+  overlaps_with (T), assessment (T: recommendation / reason), usage_count (int >= 0, as in data-plugins),
+  discussed (bool, default false; only for "Clean-up candidates", not counted in the key figures)
 
 data-mcp   list of objects, MCP servers and connectors
   name*          string
   kind*          "connector" | "plugin-mcp" | "extension" | "own-server" | "leftover" | "app"
   status*        "connected" | "not_signed_in" | "removed"       (not_signed_in goes to a collapsed subgroup)
   origin (T), discussed (bool), login (T), tokens, usage (T), recommendation (T), overlaps_with (T),
-  purpose (T), security (T), organization
+  purpose (T), security (T), organization, usage_count (int >= 0, as in data-plugins)
   context_tokens int >= 0   measured context size of ALL tools of the server, loaded and deferred together
                             (tools/mcp_cost.py --write sets it); shown in the details as "Context size (all tools)"
 
@@ -113,11 +118,20 @@ data-history   list of snapshots, one per audit (tools/history.py appends them);
   removed*       int     plugins and own skills removed (like the "removed" key figure card)
   candidates*    int     candidates still listed as not installed
   note           T       short remark on the snapshot
+  usage_period   object  optional, copy of data-meta usage_period at that date
+  items          list    optional (snapshots since 1.7.0), the values of every entry that was not removed; collected
+                         for later comparisons, not shown on the page
+    name*, block* ("plugins" | "claudeai-skills" | "mcp"), status*, source (plugins only), organization
+    tokens         int|null   first number of the field tokens, for mcp context_tokens; null = no number
+    usage_count    int|null
   With two or more snapshots the token card shows a "History" timeline (one row per snapshot, bar scaled
   to the highest token value). With none or one snapshot nothing is shown.
 
 * = required. Counting rules of the key figures: "not yet discussed" counts plugins, MCP servers and
 candidates that are not removed and have discussed = false.
+"Clean-up candidates" lists plugins and own skills with status installed and claude.ai skills with status active that
+have discussed = false, a number in tokens and a usage_count: first those without calls by tokens, then by tokens
+divided by calls, at most ten.
 """
 import base64
 import datetime
@@ -132,7 +146,7 @@ sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 HERE = os.path.dirname(os.path.abspath(__file__))
 BLOCKS = ["meta", "plugins", "claudeai-skills", "mcp", "builtin", "candidates", "overlaps", "open-items", "tokens",
           "history"]
-MARKERS = ["SAMPLE", "ASOF", "KPIS", "OPEN-ITEMS", "TOKENS", "OVERLAPS", "LIST", "STYLE"]
+MARKERS = ["SAMPLE", "ASOF", "KPIS", "OPEN-ITEMS", "TOKENS", "CLEANUP", "OVERLAPS", "LIST", "STYLE"]
 
 SOURCES = ("own-marketplace", "desktop", "local", "own-skill")
 PLUGIN_STATUS = ("installed", "disabled", "removed")
@@ -208,6 +222,11 @@ def num(n, prefix=""):
     return Text(prefix + format(n, ",d"), prefix + format(n, ",d").replace(",", "."))
 
 
+def first_number(t):
+    """First number of a tokens Text, None if it holds none."""
+    return digits(t.en) if re.search(r"\d", t.en) else None
+
+
 def digits(s):
     m = re.search(r"\d[\d.,]*", s)
     return int(re.sub(r"[.,]", "", m.group(0))) if m else 0
@@ -233,12 +252,12 @@ OPTI = "optint"
 SCHEMAS = {
     "plugins": ({"name": S, "source": enum(*SOURCES), "status": enum(*PLUGIN_STATUS), "organization": S,
                  "origin": T, "category": T, "discussed": B, "external_data": T, "tokens": TOKENS, "usage": T,
-                 "recommendation": T, "overlaps_with": T, "purpose": T}, {"name", "source", "status"}),
+                 "recommendation": T, "overlaps_with": T, "purpose": T, "usage_count": OPTI}, {"name", "source", "status"}),
     "claudeai-skills": ({"name": S, "status": enum(*SKILL_STATUS), "organization": S, "category": T, "purpose": T,
-                         "tokens": TOKENS, "overlaps_with": T, "assessment": T}, {"name", "status"}),
+                         "tokens": TOKENS, "overlaps_with": T, "assessment": T, "discussed": B, "usage_count": OPTI}, {"name", "status"}),
     "mcp": ({"name": S, "kind": enum(*MCP_KINDS), "status": enum(*MCP_STATUS), "organization": S, "origin": T,
              "discussed": B, "login": T, "tokens": TOKENS, "usage": T, "recommendation": T, "overlaps_with": T,
-             "purpose": T, "security": T, "context_tokens": OPTI}, {"name", "kind", "status"}),
+             "purpose": T, "security": T, "context_tokens": OPTI, "usage_count": OPTI}, {"name", "kind", "status"}),
     "builtin": ({"name": S, "id": S, "function": T, "usage": T, "note": T}, {"name"}),
     "candidates": ({"name": S, "kind": enum(*CAND_KINDS), "url": U, "kind_detail": T, "provider": T, "purpose": T,
                     "overlaps_with": T, "note": T, "discussed": B, "removal_reason": T}, {"name", "kind", "url"}),
@@ -426,6 +445,45 @@ def validate_tokens(raw):
     return out
 
 
+def validate_period(raw, where):
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) != {"from", "to"}:
+        raise Fail("%s: object with the dates from and to expected" % where)
+    out = {k: conv(raw[k], D, "%s, key %s" % (where, k)) for k in ("from", "to")}
+    if None in out.values() or out["from"] > out["to"]:
+        raise Fail("%s: two dates expected, from not after to" % where)
+    return out
+
+
+def validate_items(raw, where):
+    """Values per entry in a snapshot; None if the snapshot has none (written before 1.7.0)."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        raise Fail("%s: list expected" % where)
+    status = {"plugins": PLUGIN_STATUS, "claudeai-skills": SKILL_STATUS, "mcp": MCP_STATUS}
+    out = []
+    for i, r in enumerate(raw, 1):
+        label = "%s, item %d" % (where, i)
+        if not isinstance(r, dict):
+            raise Fail("%s: object expected" % label)
+        block = conv(r.get("block"), enum(*status), label + ", key block")
+        schema = {"name": S, "block": enum(*status), "organization": S, "status": enum(*status[block]),
+                  "tokens": OPTI, "usage_count": OPTI}
+        if block == "plugins":
+            schema["source"] = enum(*SOURCES)
+        for k in r:
+            if k not in schema:
+                raise Fail("%s: unknown key %r (allowed: %s)" % (label, k, ", ".join(sorted(schema))))
+        for k in ("name", "status"):
+            if not r.get(k):
+                raise Fail("%s: required key %r is missing" % (label, k))
+        out.append({k: None if kind == OPTI and r[k] is None else conv(r[k], kind, "%s, key %s" % (label, k))
+                    for k, kind in schema.items() if k in r})
+    return out
+
+
 def validate_history(raw):
     if not isinstance(raw, list):
         raise Fail("data-history: list expected")
@@ -436,8 +494,8 @@ def validate_history(raw):
         if not isinstance(r, dict):
             raise Fail("%s: object expected" % label)
         for k in r:
-            if k not in schema:
-                raise Fail("%s: unknown key %r (allowed: %s)" % (label, k, ", ".join(sorted(schema))))
+            if k not in schema and k not in ("items", "usage_period"):
+                raise Fail("%s: unknown key %r (allowed: %s)" % (label, k, ", ".join(sorted(schema) + ["items", "usage_period"])))
         for k in ("date", "tokens", "installed", "removed", "candidates"):
             if k not in r:
                 raise Fail("%s: required key %r is missing" % (label, k))
@@ -450,6 +508,8 @@ def validate_history(raw):
         if prev is not None and o["date"] <= prev:
             raise Fail("%s: dates must be unique and sorted ascending (%s after %s)" % (label, o["date"], prev))
         prev = o["date"]
+        o["items"] = validate_items(r.get("items"), label + ", key items")
+        o["usage_period"] = validate_period(r.get("usage_period"), label + ", key usage_period")
         out.append(o)
     return out
 
@@ -475,11 +535,12 @@ def load_all(html):
     for name in BLOCKS:
         raw = read_block(html, name)
         if name == "meta":
-            if not isinstance(raw, dict) or set(raw) - {"as_of", "sample", "schema_version"}:
-                raise Fail("data-meta: object with the optional keys as_of, sample and schema_version expected")
+            if not isinstance(raw, dict) or set(raw) - {"as_of", "sample", "schema_version", "usage_period"}:
+                raise Fail("data-meta: object with the optional keys as_of, sample, schema_version and usage_period expected")
             data[name] = {"as_of": conv(raw.get("as_of"), D, "data-meta, key as_of"),
                           "sample": conv(raw.get("sample", False), B, "data-meta, key sample"),
-                          "schema_version": check_schema_version(raw.get("schema_version"))}
+                          "schema_version": check_schema_version(raw.get("schema_version")),
+                          "usage_period": validate_period(raw.get("usage_period"), "data-meta, key usage_period")}
         elif name == "overlaps":
             data[name] = validate_overlaps(raw)
         elif name == "tokens":
@@ -1023,6 +1084,66 @@ def tokens_markup(data):
     return "\n".join(z)
 
 
+CLEANUP_MAX = 10
+CLEANUP_SOURCE = {"own-marketplace": Text("plugin from an own marketplace", "Plugin aus eigenem Marktplatz"),
+                  "desktop": Text("desktop plugin", "Desktop-Plugin"), "local": Text("local plugin", "lokales Plugin"),
+                  "own-skill": Text("own skill", "eigener Skill"), None: Text("claude.ai skill", "claude.ai-Skill")}
+
+
+def cleanup_rows(data):
+    """(rows for the list in order, number of undiscussed entries, number of them that cannot be rated)."""
+    pool = [r for r in data["plugins"] if r["status"] == "installed" and not r["discussed"]]
+    pool += [r for r in data["claudeai-skills"] if r["status"] == "active" and not r["discussed"]]
+    rated = [(first_number(r["tokens"]), r["usage_count"], r) for r in pool]
+    rated = [x for x in rated if x[0] is not None and x[1] is not None]
+    unused = sorted((x for x in rated if x[1] == 0), key=lambda x: -x[0])
+    used = sorted((x for x in rated if x[1] > 0), key=lambda x: -x[0] / x[1])
+    return (unused + used)[:CLEANUP_MAX], len(pool), len(pool) - len(rated)
+
+
+def cleanup_markup(data):
+    if not audit_started(data):
+        return empty_start()
+    rows, undiscussed, unrated = cleanup_rows(data)
+    if not undiscussed:
+        return empty_line("Nothing left to decide: everything installed has been discussed.",
+                          "Nichts mehr zu entscheiden: Alles Installierte ist besprochen.")
+    period = data["meta"]["usage_period"]
+    if period is None and all(r["usage_count"] is None for b in ("plugins", "claudeai-skills", "mcp") for r in data[b]):
+        return empty_line("Usage not counted yet.", "Nutzung noch nicht gezählt.")
+    seen = [r["name"].lower() for b in ("plugins", "claudeai-skills", "mcp", "builtin", "candidates") for r in data[b]]
+    z = []
+    if rows:
+        z.append('<ul class="cleanup">')
+        for tokens, calls, r in rows:
+            extra = ""
+            if seen.count(r["name"].lower()) > 1:
+                src = CLEANUP_SOURCE[r.get("source")]
+                org = ", " + r["organization"] if r["organization"] else ""
+                extra = ' <span class="cu-src">(%s)</span>' % bi(src.en + org, src.de + org)
+            n = num(tokens)
+            en = "no calls counted" if calls == 0 else "1 call" if calls == 1 else "%s calls" % num(calls).en
+            de = "keine Aufrufe gezählt" if calls == 0 else "1 Aufruf" if calls == 1 else "%s Aufrufe" % num(calls).de
+            z.append('  <li><span class="cu-name">%s%s</span> <span class="cu-why">%s</span></li>' % (
+                esc(r["name"]), extra, bi("%s, %s tokens per session" % (en, n.en), "%s, %s Tokens je Sitzung" % (de, n.de))))
+        z.append("</ul>")
+    if unrated:
+        z.append('<p class="small cu-unrated">%s</p>' % bi(
+            "Not rated because the token value or the usage count is missing: %d." % unrated,
+            "Nicht bewertet, weil Tokenwert oder Nutzungszahl fehlt: %d." % unrated))
+    if rows:
+        en = "Calls in the browser and in the mobile app are not counted. MCP servers are missing because their " \
+             "permanent cost cannot be measured one by one."
+        de = "Aufrufe im Browser und in der Handy-App werden nicht gezählt. MCP-Server fehlen, weil ihre Dauerkosten " \
+             "nicht einzeln messbar sind."
+        if period:
+            a, b = date_text(period["from"]), date_text(period["to"])
+            en = "Counted from %s to %s. " % (a.en, b.en) + en
+            de = "Gezählt vom %s bis %s. " % (a.de, b.de) + de
+        z.append('<p class="small cu-note">%s</p>' % bi(en, de))
+    return "\n".join(z)
+
+
 ROLE_LABEL = {"core": ("r-core", Text("most value", "größter Mehrwert")),
               "complement": ("r-comp", Text("complement", "Ergänzung")),
               "replaceable": ("r-rep", Text("replaceable", "ersetzbar"))}
@@ -1180,6 +1301,8 @@ def render(html, page_path):
     out = replace_marker(out, "KPIS", kpi_cards(data))
     out = replace_marker(out, "OPEN-ITEMS", open_items_markup(data))
     out = replace_marker(out, "TOKENS", tokens_markup(data))
+    if "<!-- AUTO:CLEANUP:START -->" in out:     # optional: pages from before 1.7.0 have no such section
+        out = replace_marker(out, "CLEANUP", cleanup_markup(data))
     out = replace_marker(out, "OVERLAPS", overlaps_markup(data, now_total))
     out = replace_marker(out, "LIST", list_markup(data))
     out = replace_marker(out, "STYLE", style_markup(page_path))

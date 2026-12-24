@@ -153,11 +153,11 @@ def test_other_blocks():
     d = folder()
     ok(d, "pdf", "keep", "--reason", "Needed")
     r = row(d, "claudeai-skills", "pdf")
-    assert (r["status"], r["assessment"]) == ("active", "Needed")
+    assert (r["status"], r["assessment"], r["discussed"]) == ("active", "Needed", True)
     refused(d, "pdf", "disable", "--reason", "x", say="only possible for plugins")
     ok(d, "pdf", "remove", "--reason", "Not used")
     r = row(d, "claudeai-skills", "pdf")
-    assert (r["status"], r["assessment"]) == ("removed", "Not used")
+    assert (r["status"], r["assessment"], r["discussed"]) == ("removed", "Not used", True)
     assert [m["name"] for m in data(d)["overlaps"]["fields"][2]["members"]] == ["twin"]
 
     d = folder()

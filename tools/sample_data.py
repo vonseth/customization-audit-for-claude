@@ -28,7 +28,7 @@ SAMPLE = os.path.join(HERE, "..", "examples", "sample-data.json")
 BUILDER = os.path.join(HERE, "build_overview.py")
 BLOCKS = ["meta", "plugins", "claudeai-skills", "mcp", "builtin", "candidates", "overlaps", "open-items", "tokens",
           "history"]
-EMPTY = {"meta": {"as_of": None, "schema_version": 1}, "plugins": [], "claudeai-skills": [], "mcp": [], "builtin": [], "candidates": [],
+EMPTY = {"meta": {"as_of": None, "schema_version": 2}, "plugins": [], "claudeai-skills": [], "mcp": [], "builtin": [], "candidates": [],
          "overlaps": {"measured_on": None, "fields": []}, "open-items": [], "tokens": None, "history": []}
 
 

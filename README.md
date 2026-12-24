@@ -11,6 +11,7 @@ A toolkit and working method to audit and tidy the customizations of your Claude
 | **Inventory** | Lists your plugins, skills, agents, MCP servers and connectors: local, in the desktop app (per organization) and on claude.ai. `inventory.py` reads what is on disk; Claude adds claude.ai connectors and other MCP servers from your session. |
 | **Security review** | Checks hooks, network access, executed code and data flows of each customization, with a risk level and evidence. |
 | **Token cost** | Measures how much permanent context your customizations take in every session, before and after the audit. |
+| **Clean-up list** | Shows up to ten plugins and skills you have not discussed yet that cost much context and are used little. |
 | **Overlaps** | Groups customizations that do the same job and rates each one: core, complement or replaceable. |
 | **Usage** | Counts how often skills, commands, agents and MCP tools were actually used in your sessions. |
 | **Version check** | Looks for newer versions of what you have installed and summarizes the changes; updates only on your request. Local plugins are checked offline by `check_versions.py`. |
@@ -157,7 +158,7 @@ All scripts are in `tools/`, use only the Python standard library and are starte
 | `history.py` | the page | Appends a snapshot of your key numbers; `list` shows them. |
 | `backup.py` | `~/.claude/backups/`; on restore the original paths | Backs up files before a change (symlinks are stored as links), lists backups, restores them after confirmation (backups of folders outside your home folder only after an extra warning and confirmation; system folders are refused). |
 | `build_overview.py` | the page | Rebuilds the generated parts of `audit-overview.html` from its data. |
-| `check_overview.py` | nothing | Verifies the page (14 checks, plus one more with `--inventory`), including the documentation of the tools. |
+| `check_overview.py` | nothing | Verifies the page (15 checks, plus one more with `--inventory`), including the documentation of the tools. |
 | `sample_data.py` | the page | Loads, removes or reports the fictional sample data. |
 | `setup_data.py` | `~/.claude/customization-audit/`; backup through `backup.py` | Creates or refreshes the data folder of the plugin; `--from <folder>` takes over the data of an older copy, `--where` prints the path. |
 | `import_data.py` | the page; with `--export` a JSON file you name | Imports audit data from a JSON file or exports it. `--export` refuses to overwrite an existing file unless you add `--force`. |

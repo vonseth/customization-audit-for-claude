@@ -20,7 +20,7 @@ ROOT = Path(os.path.dirname(os.path.abspath(__file__))).parent
 sys.path.insert(0, str(ROOT / "tools"))
 import setup_data as sud  # noqa: E402
 
-TAGS = ["v1.4.0", "v1.4.3"]
+TAGS = ["v1.4.0", "v1.4.3", "93d8e60"]  # the last one is 1.5.0, which has no tag
 REF = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
 SD = sud.load_modules(ROOT / "tools")
 MINE = {"decisions": "| my-plugin | keep, used daily | 2026-10-01 |", "status": "My own status text with an umlaut: Prüfung."}
@@ -81,7 +81,7 @@ def one(work, tag, zip_path, version, with_data):
     assert snap(data) == before_data and data.exists() == with_data, name
     tool("check_overview.py")
     out = subprocess.run([sys.executable, "-I", "-B", str(root / "tests" / "test_plugin.py")], capture_output=True, text=True)
-    assert out.returncode == 0 and "skipped" in out.stdout, (name, out.stdout + out.stderr)
+    assert out.returncode == 0 and ("skipped" in out.stdout) == tag.startswith("v1.4"), (name, out.stdout + out.stderr)
 
     tool("update.py", "rollback", "--yes")
     assert snap(root) == before and snap(data) == before_data, name

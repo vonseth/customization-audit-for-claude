@@ -54,10 +54,11 @@ A 4 px grid: 8, 12, 16, 24, 32, 48 px, and 96 px between sections (48 px on phon
 - **Filters and search:** pill-shaped filter buttons with a pressed state, a text input (16 px so phones do not zoom), a sort menu.
 - **Token card:** a dark card with "first audit" and "now" values, the saving, a stacked bar of up to four parts and a legend.
 - **Entries and groups:** each customization is a collapsible row (name, tag, tokens, purpose); groups have a heading with a count. Archives, the "not signed in" subgroup, the legend and the documentation sections are collapsible.
-- **Jump bar:** five entries (Open items, Tokens, Overlaps, Customizations, Help) and the DE | EN toggle; sticky from 1,024 px wide while scrolling.
+- **Jump bar:** six entries (Open items, Tokens, Clean-up, Overlaps, Customizations, Help) and the DE | EN toggle; sticky from 1,024 px wide while scrolling.
 - **Group links:** a row "Jump to:" of underlined text links above the list that jump to a group; visibly different from the filter buttons.
 - **Open items:** light cards with a 3 px accent edge on the left and an "open" tag.
 - **Sample notice:** a callout on the accent color at the top of the page.
+- **Clean-up candidates:** plain rows with a hairline, name on the left, calls and tokens on the right; on phones below each other. No colour: the list is a reason to talk, not a warning.
 - **Overlap topics:** collapsible cards with a bar (one segment per member) and, when open, a table with role and a five-box uniqueness rating.
 
 ## Accessibility

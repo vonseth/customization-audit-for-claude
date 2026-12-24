@@ -16,7 +16,7 @@ Checks (the expected values are computed from the JSON data blocks of the page):
      of this project in its GitHub repository and the support link in the footer. CSS is embedded; url() in it only as embedded font (data:font/woff2).
   8  Language frames: every <span lang="en"> has a <span lang="de"> sibling right after it (and the
      other way round); <html> has lang and the script sets data-lang.
-  9  Jump bar: exactly five section links, all targets exist; every jump chip target exists.
+  9  Jump bar: exactly six section links, all targets exist; every jump chip target exists.
  10  Documentation table: all expected files are listed; every listed file or folder exists: project files next to
      tools/, reports/ next to the page (missing = WARNING; with --strict = FAIL). reports/ is the only relative link
      of the page.
@@ -36,6 +36,9 @@ Checks (the expected values are computed from the JSON data blocks of the page):
      "MCP servers add ~N tokens per session ..." with the numbers and the date of the data (both languages);
      without it no such line. Every MCP entry with "context_tokens" shows "Context size (all tools)" with that
      number, every entry without it shows no such row.
+ 16  Clean-up candidates (always runs): the list holds the expected entries in the expected order with their tokens and
+     calls (both languages), the number of entries that cannot be rated and the counted period; the section numbers
+     run from 01 without a gap and every "section NN — Name" in the text names an existing one.
 
 Output: one line per check, PASS, WARN or FAIL, with details. Exit code 1 if any check fails, else 0.
 The file is not changed. Standard library only.
@@ -408,8 +411,8 @@ def check_jump(tree):
     if bar is None:
         return ["nav#jumpbar not found"]
     links = [c for c in bar.children if c.tag == "a"]
-    if len(links) != 5:
-        problems.append("jump bar has %d section links, expected 5" % len(links))
+    if len(links) != 6:
+        problems.append("jump bar has %d section links, expected 6" % len(links))
     for a in links:
         h = a.attrs.get("href", "")
         if not h.startswith("#") or h[1:] not in ids:
@@ -603,6 +606,59 @@ def check_mcp_cost(text, data):
     return problems, n
 
 
+def check_cleanup(text, data):
+    problems = []
+    m = re.search(r"<!-- AUTO:CLEANUP:START -->(.*?)<!-- AUTO:CLEANUP:END -->", text, re.S)
+    if not m:
+        return ["the section with the marker AUTO:CLEANUP is missing (page from before 1.7.0?)"], 0
+    body = m.group(1)
+    want, unrated = [], 0
+    for r in data["plugins"] + data["claudeai-skills"]:
+        if r["status"] not in ("installed", "active") or r["discussed"]:
+            continue
+        n = re.search(r"\d[\d.,]*", r["tokens"].en)
+        if n is None or r["usage_count"] is None:
+            unrated += 1
+            continue
+        tokens, calls = int(re.sub(r"[.,]", "", n.group(0))), r["usage_count"]
+        # without calls first, by tokens; then tokens per call (stable sort: data order for equal values)
+        want.append(((0, -tokens) if not calls else (1, -tokens / calls), r["name"], tokens, calls))
+    want = [w[1:] for w in sorted(want, key=lambda w: w[0])][:10]
+    counted = data["meta"]["usage_period"] or any(
+        r["usage_count"] is not None for b in ("plugins", "claudeai-skills", "mcp") for r in data[b])
+    if not counted:
+        want, unrated = [], 0
+    rows = re.findall(r'<span class="cu-name">(.*?)</span> <span class="cu-why">(.*?)</span></li>', body)
+    names = [htmllib.unescape(re.sub(r' <span class="cu-src">.*', "", a)) for a, _b in rows]
+    if names != [w[0] for w in want]:
+        problems.append("clean-up candidates: expected %s, found %s" % ([w[0] for w in want], names))
+    else:
+        for (name, tokens, calls), (_a, why) in zip(want, rows):
+            c, t = bo.num(calls), bo.num(tokens)
+            en = "%s, %s tokens per session" % ("no calls counted" if not calls else c.en + (" call" if calls == 1 else " calls"), t.en)
+            de = "%s, %s Tokens je Sitzung" % ("keine Aufrufe gezählt" if not calls else c.de + (" Aufruf" if calls == 1 else " Aufrufe"), t.de)
+            if why != bo.bi(en, de):
+                problems.append("clean-up candidate %s: %r does not match the data (%s)" % (name, re.sub(r"<[^>]+>", "|", why), en))
+    m = re.search(r'<p class="small cu-unrated">.*?: (\d+)\.</span>', body)
+    if (int(m.group(1)) if m else 0) != unrated:
+        problems.append("clean-up candidates: %s not rated, expected %d" % (m.group(1) if m else "0", unrated))
+    period = data["meta"]["usage_period"]
+    if want and period:
+        for k in ("from", "to"):
+            d = bo.date_text(period[k])
+            if d.en not in body or d.de not in body:
+                problems.append("clean-up candidates: the date %s of the counted period is missing" % period[k])
+    # numbers of the sections
+    labels = re.findall(r'<p class="label"><span lang="en">(\d\d) — (.*?)</span><span lang="de">(\d\d) — (.*?)</span></p>', text)
+    if [x[0] for x in labels] != ["%02d" % i for i in range(1, len(labels) + 1)] or any(x[0] != x[2] for x in labels):
+        problems.append("section numbers are not 01, 02, ... in both languages: %s" % [x[0] for x in labels])
+    known = {(x[0], x[1]) for x in labels} | {(x[2], x[3]) for x in labels}
+    for no, rest in re.findall(r"(?:section|Abschnitt) (\d\d) — ([^<]*)", text):
+        if not any(no == k and rest.startswith(name) for k, name in known):
+            problems.append("reference to a section that does not exist: %s — %s" % (no, rest[:30]))
+    return problems, len(want)
+
+
 def check_tool_docs(base, strict):
     """Every tools/*.py (except the internal modules paths.py and schema.py) must be named in README.md or docs/manual.md."""
     tools = os.path.join(base, "tools")
@@ -705,6 +761,8 @@ def main():
         add(14, "inventory comparison", p, "", w)
     p, n = check_mcp_cost(text, data)
     add(15, "MCP cost", p, "%d context sizes" % n)
+    p, n = check_cleanup(text, data)
+    add(16, "clean-up candidates", p, "%d listed" % n)
     failed = 0
     for num, title, status, problems, warns, info in results:
         print("%-4s %2d  %s%s" % (status, num, title, (" (%s)" % info) if info else ""))

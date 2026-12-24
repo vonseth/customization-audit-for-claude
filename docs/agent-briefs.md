@@ -38,7 +38,12 @@ Result: <workdir>/B_pattern_scan.md (facts only, no judgement)
 
 ```text
 Task: Count how often each customization was used.
-Basis: <workdir>/usage.txt and <workdir>/mcp_usage.txt (written by tools/audit.py start; do not count again).
+Basis: <workdir>/usage.txt and <workdir>/mcp_usage.txt (written by tools/audit.py start; do not count again),
+the overview page (entries) and <workdir>/inventory.tsv (hooks, folders).
+Rule: docs/review-guide.md, "Counting rule for usage_count". Follow it to the letter. A 0 needs a sure assignment;
+if you are not sure, write "no key" with the reason.
+Give one table: entry, block, usage_count or "no key", rows used; and the two dates of the line PERIOD (usage_period).
+Take MCP cost from nowhere here: it only comes from the pasted /context output.
 Report only names and numbers (skill calls, slash commands, agent types, MCP servers, period covered),
 never the contents of transcripts. Note which sources were missing.
 Result: <workdir>/C_usage.md

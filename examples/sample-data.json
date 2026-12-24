@@ -2,7 +2,11 @@
   "meta": {
     "as_of": "2026-01-15",
     "sample": true,
-    "schema_version": 1
+    "schema_version": 2,
+    "usage_period": {
+      "from": "2025-12-04",
+      "to": "2026-01-15"
+    }
   },
   "plugins": [
     {
@@ -34,7 +38,8 @@
       "recommendation": {
         "en": "Keep: small, local, no network",
         "de": "Behalten: klein, lokal, kein Netz"
-      }
+      },
+      "usage_count": 4
     },
     {
       "name": "team-snippets",
@@ -61,7 +66,8 @@
       "origin": {
         "en": "Fictional marketplace example-org/sample-plugins",
         "de": "Fiktiver Marktplatz example-org/sample-plugins"
-      }
+      },
+      "usage_count": 1
     },
     {
       "name": "superpowers",
@@ -88,7 +94,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 12
     },
     {
       "name": "skill-creator",
@@ -115,7 +122,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "image-generation",
@@ -142,7 +150,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 1
     },
     {
       "name": "marketing",
@@ -169,7 +178,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 3
     },
     {
       "name": "brand-voice",
@@ -196,7 +206,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "legacy-formatter",
@@ -227,7 +238,8 @@
       "recommendation": {
         "en": "Replaced by the formatter of the editor",
         "de": "Ersetzt durch den Formatierer des Editors"
-      }
+      },
+      "usage_count": 0
     },
     {
       "name": "frontend-design",
@@ -254,7 +266,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 5
     },
     {
       "name": "commit-commands",
@@ -281,7 +294,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 9
     },
     {
       "name": "feature-dev",
@@ -308,7 +322,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "claude-md-management",
@@ -335,7 +350,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 3
     },
     {
       "name": "claude-code-setup",
@@ -362,7 +378,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 1
     },
     {
       "name": "playground",
@@ -389,7 +406,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "project-artifact",
@@ -416,7 +434,8 @@
       "origin": {
         "en": "Official marketplace",
         "de": "Offizieller Marktplatz"
-      }
+      },
+      "usage_count": 1
     },
     {
       "name": "demo-recorder",
@@ -447,7 +466,8 @@
       "recommendation": {
         "en": "Decide: re-enable or remove",
         "de": "Entscheiden: wieder aktivieren oder entfernen"
-      }
+      },
+      "usage_count": 0
     },
     {
       "name": "old-linter-plugin",
@@ -474,7 +494,8 @@
       "recommendation": {
         "en": "Removed: the project runs its linter in CI",
         "de": "Entfernt: das Projekt prüft per CI"
-      }
+      },
+      "usage_count": 0
     },
     {
       "name": "tidy-prompts",
@@ -505,7 +526,8 @@
       "recommendation": {
         "en": "Keep: most used own skill",
         "de": "Behalten: meistgenutzter eigener Skill"
-      }
+      },
+      "usage_count": 6
     },
     {
       "name": "layout-polish",
@@ -536,7 +558,8 @@
       "overlaps_with": {
         "en": "frontend-design",
         "de": "frontend-design"
-      }
+      },
+      "usage_count": 1
     },
     {
       "name": "release-notes-helper",
@@ -567,7 +590,8 @@
       "overlaps_with": {
         "en": "commit-commands",
         "de": "commit-commands"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "memo-drafter",
@@ -598,7 +622,8 @@
       "overlaps_with": {
         "en": "tidy-prompts",
         "de": "tidy-prompts"
-      }
+      },
+      "usage_count": 1
     }
   ],
   "claudeai-skills": [
@@ -613,7 +638,8 @@
         "en": "Reads, merges and fills PDF files",
         "de": "Liest, verbindet und füllt PDF-Dateien"
       },
-      "tokens": "~55"
+      "tokens": "~55",
+      "usage_count": 3
     },
     {
       "name": "docx",
@@ -626,7 +652,8 @@
         "en": "Creates and edits Word documents",
         "de": "Erstellt und bearbeitet Word-Dokumente"
       },
-      "tokens": "~60"
+      "tokens": "~60",
+      "usage_count": 0
     },
     {
       "name": "xlsx",
@@ -639,7 +666,8 @@
         "en": "Creates and edits spreadsheets",
         "de": "Erstellt und bearbeitet Tabellen"
       },
-      "tokens": "~55"
+      "tokens": "~55",
+      "usage_count": 0
     },
     {
       "name": "pptx",
@@ -703,7 +731,8 @@
       "recommendation": {
         "en": "Keep while the CRM is in use",
         "de": "Behalten, solange das CRM genutzt wird"
-      }
+      },
+      "usage_count": 7
     },
     {
       "name": "project-board-connector",
@@ -731,7 +760,8 @@
       "security": {
         "en": "Sample finding: write access to tasks",
         "de": "Beispielbefund: Schreibzugriff auf Aufgaben"
-      }
+      },
+      "usage_count": 15
     },
     {
       "name": "weather-widget-mcp",
@@ -759,7 +789,8 @@
       "security": {
         "en": "Sample finding: version not pinned",
         "de": "Beispielbefund: Version nicht festgelegt"
-      }
+      },
+      "usage_count": 2
     },
     {
       "name": "docs-search-ext",
@@ -783,7 +814,8 @@
       "login": {
         "en": "Allowed folder: Downloads only",
         "de": "Freigegebener Ordner: nur Downloads"
-      }
+      },
+      "usage_count": 3
     },
     {
       "name": "acme-analytics",
@@ -1298,6 +1330,234 @@
       "note": {
         "en": "Sample state of the page.",
         "de": "Beispielstand der Seite."
+      },
+      "items": [
+        {
+          "name": "notes-sync",
+          "block": "plugins",
+          "source": "own-marketplace",
+          "status": "installed",
+          "usage_count": 4,
+          "tokens": 210
+        },
+        {
+          "name": "team-snippets",
+          "block": "plugins",
+          "source": "own-marketplace",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 140
+        },
+        {
+          "name": "superpowers",
+          "block": "plugins",
+          "source": "desktop",
+          "status": "installed",
+          "usage_count": 12,
+          "tokens": 520
+        },
+        {
+          "name": "skill-creator",
+          "block": "plugins",
+          "source": "desktop",
+          "status": "installed",
+          "usage_count": 2,
+          "tokens": 90
+        },
+        {
+          "name": "image-generation",
+          "block": "plugins",
+          "source": "desktop",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 60
+        },
+        {
+          "name": "marketing",
+          "block": "plugins",
+          "source": "desktop",
+          "status": "installed",
+          "usage_count": 3,
+          "tokens": 480
+        },
+        {
+          "name": "brand-voice",
+          "block": "plugins",
+          "source": "desktop",
+          "status": "installed",
+          "usage_count": 2,
+          "tokens": 230
+        },
+        {
+          "name": "frontend-design",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 5,
+          "tokens": 80
+        },
+        {
+          "name": "commit-commands",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 9,
+          "tokens": 120
+        },
+        {
+          "name": "feature-dev",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 2,
+          "tokens": 110
+        },
+        {
+          "name": "claude-md-management",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 3,
+          "tokens": 100
+        },
+        {
+          "name": "claude-code-setup",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 70
+        },
+        {
+          "name": "playground",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 2,
+          "tokens": 65
+        },
+        {
+          "name": "project-artifact",
+          "block": "plugins",
+          "source": "local",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 75
+        },
+        {
+          "name": "demo-recorder",
+          "block": "plugins",
+          "source": "local",
+          "status": "disabled",
+          "usage_count": 0,
+          "tokens": 160
+        },
+        {
+          "name": "tidy-prompts",
+          "block": "plugins",
+          "source": "own-skill",
+          "status": "installed",
+          "usage_count": 6,
+          "tokens": 85
+        },
+        {
+          "name": "layout-polish",
+          "block": "plugins",
+          "source": "own-skill",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 95
+        },
+        {
+          "name": "release-notes-helper",
+          "block": "plugins",
+          "source": "own-skill",
+          "status": "installed",
+          "usage_count": 2,
+          "tokens": 70
+        },
+        {
+          "name": "memo-drafter",
+          "block": "plugins",
+          "source": "own-skill",
+          "status": "installed",
+          "usage_count": 1,
+          "tokens": 55
+        },
+        {
+          "name": "pdf",
+          "block": "claudeai-skills",
+          "status": "active",
+          "usage_count": 3,
+          "tokens": 55
+        },
+        {
+          "name": "docx",
+          "block": "claudeai-skills",
+          "status": "active",
+          "usage_count": 0,
+          "tokens": 60
+        },
+        {
+          "name": "xlsx",
+          "block": "claudeai-skills",
+          "status": "active",
+          "usage_count": 0,
+          "tokens": 55
+        },
+        {
+          "name": "pptx",
+          "block": "claudeai-skills",
+          "status": "active",
+          "usage_count": null,
+          "tokens": 55
+        },
+        {
+          "name": "acme-crm-connector",
+          "block": "mcp",
+          "status": "connected",
+          "usage_count": 7,
+          "tokens": 6120
+        },
+        {
+          "name": "project-board-connector",
+          "block": "mcp",
+          "status": "connected",
+          "usage_count": 15,
+          "tokens": 3980
+        },
+        {
+          "name": "weather-widget-mcp",
+          "block": "mcp",
+          "status": "connected",
+          "usage_count": 2,
+          "tokens": 410
+        },
+        {
+          "name": "docs-search-ext",
+          "block": "mcp",
+          "status": "connected",
+          "usage_count": 3,
+          "tokens": 1150
+        },
+        {
+          "name": "acme-analytics",
+          "block": "mcp",
+          "status": "not_signed_in",
+          "usage_count": null,
+          "tokens": null
+        },
+        {
+          "name": "acme-chat",
+          "block": "mcp",
+          "status": "not_signed_in",
+          "usage_count": null,
+          "tokens": null
+        }
+      ],
+      "usage_period": {
+        "from": "2025-12-04",
+        "to": "2026-01-15"
       }
     }
   ]

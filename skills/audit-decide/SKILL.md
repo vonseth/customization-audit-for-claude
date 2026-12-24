@@ -20,5 +20,5 @@ Answer in the language the user writes in.
 4. **Recording is not doing.** `decide.py` changes only the documentation, never an installed customization. Record `remove` or `disable` only when that is already true and checked. If it is not, say what would be done and do it only after an explicit yes, with a backup first (rules 1, 6 and 9). Candidates are not installed, so `remove` can be recorded at once.
 5. Record it with one command:
    `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/decide.py" "<name>" <keep|remove|disable> --reason "<reason>" --page "<data>/audit-overview.html"`
-   It writes the page, `reports/audit-report.md` and `notes.md`. With exit code 1 nothing was written: if several entries match, ask which one is meant and add the options it names; if a reason is too long, propose a shorter one.
+   It writes the page, `reports/audit-report.md` and `notes.md`; the entry counts as discussed from then on and leaves the list "Clean-up candidates". With exit code 1 nothing was written: if several entries match, ask which one is meant and add the options it names; if a reason is too long, propose a shorter one.
 6. Report briefly what was recorded where. After `remove` and `disable` mention that the token values must be measured again.

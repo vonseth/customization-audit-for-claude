@@ -71,11 +71,27 @@ For MCP servers and connectors, read the sources in the table above. claude.ai c
 |---|---|---|---|
 | **A Security (third party)** | mid | Every third-party and own package, file by file: hooks, network, data access, `eval`/base64, destructive commands, prompt injection, aggressive triggers. Risk level per package with file:line, "proven" vs "assumption" | `reports/A_security.md` |
 | **B Pattern scan (official plugins)** | small | Tabulate hooks and MCP servers of all plugins, grep scripts for network, exec and secret patterns, list outdated cache versions | `reports/B_pattern_scan.md` |
-| **C Usage** | small | Reads `reports/usage.txt` and `reports/mcp_usage.txt` (written in phase 1) and assigns the counts to the customizations: skill calls, slash commands, agent types, MCP servers. Names and numbers only, no contents | `reports/C_usage.md` |
+| **C Usage** | small | Reads `reports/usage.txt` and `reports/mcp_usage.txt` (written in phase 1) and assigns the counts to the customizations by the counting rule below: skill calls, slash commands, agent types, MCP servers. Names and numbers only, no contents | `reports/C_usage.md` |
 | **D Redundancy and usefulness** | mid | Description length per plugin (ballast), overlaps, fit to your work, recommendation Keep / Disable / Remove | `reports/D_redundancy.md` |
 | **L Versions** | small | Version check of desktop plugins, claude.ai skills and own skills, plus whatever `check_versions.py` reports as unknown (see below) | `reports/L_versions.md` |
 
 Ready-to-use briefs are in [agent-briefs.md](agent-briefs.md). Where you also have MCP servers or newly installed desktop plugins, run the same kind of agents for them (inventory: small model; security and usefulness: mid model).
+
+**Counting rule for `usage_count` (binding).** All counts come from `reports/usage.txt` (`count_usage.py`), because only this tool also reads the sessions of the desktop app. An entry gets 0 only if it can be assigned for sure and does not occur; otherwise leave the key out.
+
+| Entry | Count |
+|---|---|
+| Plugin | Sum of the rows in SKILLS, SLASH and AGENTS with the plugin's name (without `@marketplace`) before the colon, plus the rows in MCP_SERVERS for its own MCP servers (`plugin_<plugin>_<server>`). If the sum is 0 and the plugin has hooks (column in `inventory.tsv`), leave the key out: hooks are not counted |
+| Own skill | Rows in SKILLS and SLASH with exactly this name (without `/`) |
+| claude.ai skill | The same, also with the prefix `anthropic-skills:` (`anthropic-skills:pdf` counts for `pdf`) |
+| MCP server | Rows in MCP_SERVERS, compared without the prefix `claude_ai_`, without a part in brackets ("Linear (Connector)" is "Linear"), without punctuation and case; several rows of the same server are added up |
+
+- The name of a plugin is the internal one from its manifest, not the display name; `inventory.py` shows both if they differ.
+- Rows without a prefix also count for a plugin if they are named like a skill, command or agent in its folder and no other active customization has that name. If the name is ambiguous or the folder cannot be read, the plugin gets no key instead of 0.
+- Same name on several active entries (two organizations, desktop and local, own and claude.ai skill): without calls each gets 0; with calls all of them stay without the key, because the calls cannot be split.
+- An MCP server gets 0 only if every row in MCP_SERVERS is assigned to an entry of the page or to a tool of the app (such as `ccd_...`, `terminal`, `visualize`). If a row is left over, for example a connector ID without a name, servers without a match get no key.
+- `usage_period` in `data-meta` holds the two dates of the line PERIOD.
+- MCP cost never comes from here, only from the pasted `/context` output.
 
 **MCP cost (you run one command).** The context cost of connected MCP servers is only visible in Claude Code's `/context`. **The user runs it; Claude never does.** Ask the user to open a new Claude Code session, run `/context`, expand "MCP tools", copy the text and pass it on (as a file or pasted). Then:
 
@@ -121,7 +137,7 @@ A separate agent checks the report against the inventory, the partial reports an
 
 ### Phase 5: One-by-one discussion
 
-One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `notes.md` (ZIP copy: `CLAUDE.md`) and are shown again only if something changed (new version, new finding, different usage).
+One package at a time using [explanation-template.md](explanation-template.md). Order: security findings first, then new versions (what changes, check result, recommendation), then the section "Clean-up candidates" of the page from top to bottom, then the biggest context items, then the rest. Wait for your decision after each explanation. Customizations you deliberately kept are listed in `notes.md` (ZIP copy: `CLAUDE.md`) and are shown again only if something changed (new version, new finding, different usage).
 
 ### Phase 6: Changes (only after approval)
 
@@ -144,7 +160,9 @@ It changes the row on the page, sets the "As of" date, builds and checks the pag
 
 Other changes (new entries, updates, corrections): edit the data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md` (ZIP copy: `CLAUDE.md`).
 
-When the numbers of the page are final, store the snapshot for the history: `python3 -I tools/history.py snapshot` (`--note TEXT` adds a remark, `--replace` overwrites a snapshot of the same date, `list` shows all). Two or more snapshots make the token card show a timeline.
+Enter the counts as `usage_count` per entry (counting rule in phase 2) and the period as `usage_period` in `data-meta`; they feed the section "Clean-up candidates" and the snapshot.
+
+When the numbers of the page are final, store the snapshot for the history: `python3 -I tools/history.py snapshot` (`--note TEXT` adds a remark, `--replace` overwrites a snapshot of the same date, `list` shows all). Two or more snapshots make the token card show a timeline. Each snapshot also keeps the tokens and calls of every entry.
 
 Before you call an audit finished, run `python3 -I tools/check_overview.py --strict --inventory reports/inventory.tsv` (inventory written with `python3 -I tools/inventory.py reports/inventory.tsv`). If the inventory lists installed items that the page does not show yet, this check fails on purpose until every one of them is recorded. It reports outdated content (missing files, references to removed items, deviating values, too-long fields); update everything it reports. Texts maintained by hand (open items, group notes, documentation table, glossary) should then be read against the actual state by a mid-size agent.
 

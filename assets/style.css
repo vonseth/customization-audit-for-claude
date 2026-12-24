@@ -211,7 +211,14 @@ details#sg-mcp-off>summary h4{margin:0}
 .e-details dt{color:var(--muted)}
 .e-details dd{margin:0}
 
-/* Section 03 Overlaps: topics that open to show the rating */
+/* Section 03 Clean-up: one row per candidate */
+.cleanup{list-style:none;margin:0 0 var(--s-md);padding:0;border-top:1px solid var(--hairline)}
+.cleanup li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px var(--s-lg);padding:var(--s-md) 0;border-bottom:1px solid var(--hairline);margin:0;font-size:16px}
+.cu-name{color:var(--ink);font-weight:500;overflow-wrap:anywhere;min-width:0}
+.cu-src{color:var(--muted);font-weight:400}
+.cu-why{color:var(--body);font-variant-numeric:tabular-nums}
+
+/* Section 04 Overlaps: topics that open to show the rating */
 .ov-cards{margin:var(--s-lg) 0}
 .ov-legend{display:flex;gap:var(--s-lg);font-size:13px;color:var(--muted);margin:0 0 var(--s-sm)}
 .ov-legend>span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:var(--s-xs);vertical-align:-1px;background:var(--accent)}
@@ -313,6 +320,7 @@ footer .foot-meta{display:flex;flex-wrap:wrap;gap:var(--s-xs) var(--s-lg);color:
   .value b{font-size:48px}
   .tokencard{padding:var(--s-lg)}
   .open-items li{padding:var(--s-md) var(--s-lg)}
+  .cleanup li{flex-direction:column}
   dl.terms{grid-template-columns:1fr}
   dl.terms dt{border-bottom:0;padding-bottom:0}
   dl.terms dd{padding-top:4px}

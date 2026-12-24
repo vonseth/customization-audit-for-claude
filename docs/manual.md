@@ -122,7 +122,7 @@ When the page is empty (or the sample is removed), tell Claude: "Run the audit f
 ### Top of the page
 
 - **Sample notice.** Only visible while sample data is loaded. It shows the command to remove the sample.
-- **Jump bar.** A bar with five links: Open items, Tokens, Overlaps, Customizations, Help (the documentation section). On wide screens (1,024 pixels and up) it stays at the top while you scroll.
+- **Jump bar.** A bar with six links: Open items, Tokens, Clean-up, Overlaps, Customizations, Help (the documentation section). On wide screens (1,024 pixels and up) it stays at the top while you scroll.
 - **DE | EN toggle.** At the right end of the jump bar. The page picks English or German from your browser language; the toggle overrides that. Without JavaScript the page shows English.
 - **Title and date.** "Customization Audit for Claude" with "As of" and the date of the data.
 
@@ -154,7 +154,18 @@ A dark card with the permanent context per session:
 
 Only measured totals appear here. Per-group sums in the list are counts only, never token sums, because the per-row values are approximations.
 
-### 03 Overlaps
+### 03 Clean-up
+
+"Clean-up candidates" are plugins and skills that cost context in every session and are used little or not at all. The list shows at most ten, each with its counted calls and its tokens per session: first those without any counted call, the most expensive on top, then the others ordered by tokens per call.
+
+- **Who is on it:** installed plugins and own skills and active claude.ai skills that you have not discussed yet. What you decided about disappears from the list. Disabled items cost nothing and are not listed.
+- **What the numbers mean:** calls are counted from the session files on your computer in the period named under the list. Calls in the browser and in the mobile app are not in them, so "no calls counted" does not always mean "never used".
+- **MCP servers are missing** because their permanent cost cannot be measured one by one.
+- **"Not rated"** counts entries whose token value or usage count is unknown, for example because their calls cannot be assigned for sure.
+
+The list never removes anything. It is the order in which a discussion pays off most.
+
+### 04 Overlaps
 
 Topics where several customizations do similar work. Three small cards show how many topics, how many customizations are involved, and how many tokens they cost per session (out of the total).
 
@@ -168,7 +179,7 @@ Each topic can be opened:
 
 Roles are recommendations. Nothing is removed without going through it with you first.
 
-### 04 Customizations
+### 05 Customizations
 
 The main list of everything.
 
@@ -211,15 +222,15 @@ Each group shows a count next to its name. Counts only, never token sums.
 
 **Usage.** The count of calls in the Claude app on this computer, up to the date of the last count. "0" means no call in that time.
 
-### 05 Documentation
+### 06 Documentation
 
 A collapsible table of the files of this project with one line on each. If a file listed there does not exist yet (for example `reports/audit-report.md` before your first audit), the check script warns about it.
 
-### 06 Glossary
+### 07 Glossary
 
 A collapsible list of the terms. It has the same terms as [section 9](#9-glossary) of this manual.
 
-### 07 Usage
+### 08 Usage
 
 A collapsible section "How do I use the audit?" with plain-language examples of what to say to Claude: get an overview, review everything again, install something new, get rid of something, check for new versions, read what happened.
 
@@ -634,7 +645,7 @@ The name must match the server (see "Details that matter when you paste" in [sec
 | Sub-agent | A helper agent Claude starts for one part of the audit, with the smallest model that fits the work. |
 | Backup | A copy of what is about to change, in `~/.claude/backups/<reason>-<date>/`, made before every change with `backup.py`. |
 | Manifest | The file `manifest.json` in a backup folder: original path, stored copy, type, checksum and size of every item. Restore uses it; older backups have none. |
-| Snapshot | One entry in the history of your audits: date, permanent tokens, installed, removed and candidates. Stored by `history.py` at the end of an audit. |
+| Snapshot | One entry in the history of your audits: date, permanent tokens, installed, removed and candidates, and the tokens and calls of each entry. Stored by `history.py` at the end of an audit. |
 | Deferred | Tools that are not loaded at the start of a session but only when needed. They cost no permanent context until used; `/context` reports them separately. |
 | Schema version | The data format of the page data, stored as `schema_version` in the block `data-meta`. A missing value means schema 0 (data from versions before 1.4.0). Update, import and `migrate` bring the data to the format the tools expect. |
 | Data folder | `~/.claude/customization-audit/`, where the plugin keeps your page, `notes.md` and `reports/`. It is separate from the plugin and survives updates and an uninstall. |

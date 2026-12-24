@@ -88,6 +88,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert got == {"/foo": 3, "/bar": 1, "/odd": 1}, got  # was: /foo 5 and /pasted, /quoted counted too
     assert "PERIOD 2026-11-20 2026-11-20" in out
 
+    # connector IDs: known ones become names (two IDs of one connector are added up), unknown ones stay IDs
+    if sys.platform in ("darwin", "win32"):
+        known, twin, unknown = ("%s-1111-4222-8333-444444444444" % (x * 8) for x in "abc")
+        app = home / ("Library/Application Support/Claude" if sys.platform == "darwin" else "AppData/Roaming/Claude")
+        (app / "claude-code-sessions" / "u").mkdir(parents=True)
+        (app / "claude-code-sessions" / "u" / "local_1.json").write_text(json.dumps({"mcp": {"connectors": [
+            {"uuid": known, "name": "Linear"}, {"uuid": twin, "name": "Linear"}]}}), encoding="utf-8")
+        calls = ["mcp__%s__list" % known, "mcp__%s__list" % known.upper(), "mcp__%s__list" % twin, "mcp__%s__x" % unknown,
+                 "mcp__claude_ai_Gmail__send"]
+        (c / "projects" / "p" / "mcp.jsonl").write_text(json.dumps(
+            {"type": "assistant", "timestamp": "2026-11-20T12:00:00Z", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": "t%d" % i, "name": n, "input": {}} for i, n in enumerate(calls)]}}) + "\n", encoding="utf-8")
+        rc, out, err = run(home)
+        assert rc == 0, err
+        rows = [x.split("\t")[:2] for x in out[out.index("MCP_SERVERS\n"):out.index("MCP_TOOLS\n")].splitlines()[1:]]
+        assert sorted(rows) == [["  Linear", "3"], ["  " + unknown, "1"], ["  claude_ai_Gmail", "1"]], rows
+        assert "  mcp__Linear__list\t3" in out, out
+
     # -h / --help: usage on stdout, exit 0, nothing read; unknown argument: exit 2 on stderr
     rc, out, err = run(home, "--help")
     assert rc == 0 and "Usage:" in out and "SLASH" not in out.split("Usage:")[0] and err == "", (rc, err)

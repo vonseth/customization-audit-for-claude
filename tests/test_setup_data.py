@@ -101,7 +101,7 @@ rc, out, err = run(h)
 assert rc == 0 and "backup" in out, (out, err)
 new = (data / "audit-overview.html").read_text(encoding="utf-8")
 assert values(data / "audit-overview.html") == sud.strip_version(REAL) and pretty in new and "<title>OLD" not in new
-assert '"schema_version": 1' in new and (data / "notes.md").read_text() == "my notes\n"
+assert '"schema_version": 2' in new and (data / "notes.md").read_text() == "my notes\n"
 saved = list((h / ".claude" / "backups").rglob("*audit-overview.html"))
 assert len(saved) == 1 and saved[0].read_text(encoding="utf-8") == page
 before = snap(h)

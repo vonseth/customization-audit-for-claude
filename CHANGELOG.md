@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.7.0 – 2026-12-24
+
+### Added
+
+- New section "Clean-up candidates" on the page: up to ten plugins and skills that are not discussed yet, ordered by context cost and counted calls, with the reason in each row. The sections after it move up by one number; the jump bar has six links.
+- Data format 2, only optional additions: `usage_count` for plugins, claude.ai skills and MCP servers, `discussed` for claude.ai skills, `usage_period` in `data-meta`. Data in format 1 is read and stamped as before.
+- `history.py snapshot` also stores tokens and calls per entry (`items`) and the counted period, so that later versions can show trends. Old snapshots stay valid and are not filled in afterwards.
+- `check_overview.py`: check 16 for the new section and the section numbers.
+- Counting rule for `usage_count` in the review guide, in the brief of agent C and in the rules of the plugin.
+
+### Changed
+
+- `count_usage.py` shows connectors by name instead of by ID when the local app data knows the name.
+- `decide.py` marks claude.ai skills as discussed.
+
 ## 1.6.1 – 2026-12-24
 
 ### Added

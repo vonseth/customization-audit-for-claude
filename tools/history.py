@@ -10,6 +10,9 @@ snapshot  Appends the current numbers of the page as one snapshot and rebuilds t
             installed   = plugins and own skills that are not removed (like the first key figure card)
             removed     = plugins and own skills with status removed (like the "removed" key figure card)
             candidates  = candidates still listed as not installed
+            items       = tokens and usage_count of every entry that is not removed (for later comparisons;
+                          for MCP servers the tokens are context_tokens; null = no number on the page)
+            usage_period = data-meta "usage_period", if set
           --date defaults to today. A second snapshot with the same date is refused unless --replace is
           given (then the existing one is overwritten). A date before the latest snapshot is refused.
           Run it after the numbers of the page are final, e.g. at the end of an audit.
@@ -61,6 +64,23 @@ def raw_history(html):
     return value
 
 
+def items(data):
+    out = []
+    for block in ("plugins", "claudeai-skills", "mcp"):
+        for r in data[block]:
+            if r["status"] == "removed":
+                continue
+            it = {"name": r["name"], "block": block}
+            if block == "plugins":
+                it["source"] = r["source"]
+            if r["organization"]:
+                it["organization"] = r["organization"]
+            it.update(status=r["status"], usage_count=r["usage_count"],
+                      tokens=r["context_tokens"] if block == "mcp" else bo.first_number(r["tokens"]))
+            out.append(it)
+    return out
+
+
 def current_numbers(html):
     try:
         data = bo.load_all(html)
@@ -69,10 +89,14 @@ def current_numbers(html):
     if not data["tokens"]:
         raise SystemExit("ERROR: the page has no measured tokens (data-tokens is empty). Nothing was changed.")
     pl = data["plugins"]
-    return {"tokens": data["tokens"]["now"],
+    snap = {"tokens": data["tokens"]["now"],
             "installed": sum(1 for r in pl if r["status"] != "removed"),
             "removed": sum(1 for r in pl if r["status"] == "removed"),
-            "candidates": sum(1 for r in data["candidates"] if r["removal_reason"].empty())}
+            "candidates": sum(1 for r in data["candidates"] if r["removal_reason"].empty()),
+            "items": items(data)}
+    if data["meta"]["usage_period"]:
+        snap["usage_period"] = data["meta"]["usage_period"]
+    return snap
 
 
 def snapshot(path, date, note, replace):

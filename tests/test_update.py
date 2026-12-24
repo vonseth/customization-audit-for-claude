@@ -84,9 +84,9 @@ def blocks(root):
 import re as _re
 assert _re.fullmatch(r"\d+\.\d+\.\d+", (ROOT / "VERSION").read_text().strip())
 sch = upd.load_modules(ROOT / "tools").SCHEMA
-assert sch.version_of({"meta": {"as_of": None}}) == 0 and sch.migrate({"meta": {"as_of": None}}, 0)["meta"]["schema_version"] == 1
+assert sch.version_of({"meta": {"as_of": None}}) == 0 and sch.migrate({"meta": {"as_of": None}}, 0)["meta"]["schema_version"] == 2
 try:
-    sch.migrate({"meta": {}}, 2)
+    sch.migrate({"meta": {}}, sch.CURRENT + 1)
     raise AssertionError("newer schema accepted")
 except ValueError:
     pass
@@ -96,20 +96,20 @@ S = W / "schema"
 copy_repo(S)
 page = S / "audit-overview.html"
 txt = page.read_text(encoding="utf-8")
-bad = txt.replace('"schema_version": 1', '"schema_version": 99')
+bad = txt.replace('"schema_version": 2', '"schema_version": 99')
 page.write_text(bad, encoding="utf-8")
 rc, out = tool(S, "build_overview.py")
 assert rc == 1 and "newer than these tools" in out, out
-page.write_text(txt.replace(', "schema_version": 1', ''), encoding="utf-8")  # old data without a version
+page.write_text(txt.replace(', "schema_version": 2', ''), encoding="utf-8")  # old data without a version
 assert tool(S, "build_overview.py")[0] == 0 and tool(S, "check_overview.py")[0] == 0
 old_export = S / "old.json"
 sample_nov = dict(sample, meta={"as_of": "2026-01-15", "sample": True})  # export of a 1.3.0 page
 old_export.write_text(json.dumps(sample_nov), encoding="utf-8")
 assert tool(S, "import_data.py", old_export, "--replace")[0] == 0
-assert '"schema_version": 1' in page.read_text(encoding="utf-8"), "import must migrate to schema 1"
+assert '"schema_version": 2' in page.read_text(encoding="utf-8"), "import must migrate to the current schema"
 new_export = S / "new.json"
 assert tool(S, "import_data.py", "--export", new_export)[0] == 0
-assert json.loads(new_export.read_text())["meta"]["schema_version"] == 1
+assert json.loads(new_export.read_text())["meta"]["schema_version"] == 2
 assert tool(S, "sample_data.py", "status")[0] == 0
 assert tool(S, "sample_data.py", "remove")[0] == 0  # a page with only the version stamp is "empty"
 assert tool(S, "sample_data.py", "load")[0] == 0 and tool(S, "sample_data.py", "remove")[0] == 0
@@ -147,7 +147,7 @@ def make_old(path):
     (proj / "CLAUDE.md").write_text(rules, encoding="utf-8")
     p = proj / "audit-overview.html"
     assert tool(proj, "sample_data.py", "load")[0] == 0
-    p.write_text(p.read_text(encoding="utf-8").replace(', "schema_version": 1', ""), encoding="utf-8")
+    p.write_text(p.read_text(encoding="utf-8").replace(', "schema_version": 2', ""), encoding="utf-8")
     assert tool(proj, "build_overview.py")[0] == 0
     (proj / "reports" / "audit-report.md").write_text("# my report\n", encoding="utf-8")
     (proj / "my-notes.txt").write_text("extra user file\n", encoding="utf-8")
@@ -218,7 +218,7 @@ assert not (P / "tests" / "test_mcp_cost.py").exists(), "removed managed file st
 assert (P / "VERSION").read_text().strip() == "1.4.0"
 ref = make_old(W / "ref_proj")
 assert blocks(P) == blocks(ref), "data blocks changed"
-assert '"schema_version": 1' in (P / "audit-overview.html").read_text(encoding="utf-8")
+assert '"schema_version": 2' in (P / "audit-overview.html").read_text(encoding="utf-8")
 assert (P / "reports" / "audit-report.md").read_text(encoding="utf-8") == "# my report\n"
 assert (P / "my-notes.txt").read_text(encoding="utf-8") == "extra user file\n"
 rules = (P / "CLAUDE.md").read_text(encoding="utf-8")
@@ -273,7 +273,7 @@ rc, out = call(G, "migrate", answer="n\n")
 assert rc == 1 and snap(G) == before
 rc, out = call(G, "migrate", "--yes")
 assert rc == 0, out
-assert '"schema_version": 1' in (G / "audit-overview.html").read_text(encoding="utf-8")
+assert '"schema_version": 2' in (G / "audit-overview.html").read_text(encoding="utf-8")
 rules = (G / "CLAUDE.md").read_text(encoding="utf-8")
 assert "<!-- USER:START decisions -->" in rules and "keep, my own decision line" in rules
 after = snap(G)
@@ -468,7 +468,7 @@ MG = make_old(W / "migrate_current")
 (MG / ".git").mkdir()
 assert call(MG, "migrate", "--yes")[0] == 0
 mg_page = MG / "audit-overview.html"
-mg_page.write_text(mg_page.read_text(encoding="utf-8").replace('"schema_version": 1', '"schema_version":1'), encoding="utf-8")
+mg_page.write_text(mg_page.read_text(encoding="utf-8").replace('"schema_version": 2', '"schema_version":2'), encoding="utf-8")
 mg_before = snap(MG)
 rc, out = call(MG, "migrate", "--yes")
 assert rc == 0 and "already current, nothing to migrate" in out.lower() and "->" not in out, out
