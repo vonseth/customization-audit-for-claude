@@ -14,6 +14,7 @@ A toolkit and working method to audit and tidy the customizations of your Claude
 | **Overlaps** | Groups customizations that do the same job and rates each one: core, complement or replaceable. |
 | **Usage** | Counts how often skills, commands, agents and MCP tools were actually used in your sessions. |
 | **Version check** | Looks for newer versions of what you have installed and summarizes the changes; updates only on your request. Local plugins are checked offline by `check_versions.py`. |
+| **One command to start, one per decision** | `audit.py start` runs all collecting tools and sums them up; `decide.py` records a decision on the page, in the report and in your notes in one go, or not at all. |
 | **Changes since the last audit** | `diff_inventory.py` compares what is installed now with your overview page: new, gone, changed status, noticeably changed token cost. |
 | **MCP cost** | `mcp_cost.py` turns the output of your own `/context` run into the measured context cost of MCP servers, shown on the token card and in each server's details. App text with one value per line works; claude.ai connector IDs from the CLI format are turned into names from the desktop app's local data (`--no-resolve` skips this). |
 | **History** | `history.py` stores a snapshot of your key numbers after each audit; from two snapshots on the token card shows a timeline. |
@@ -144,6 +145,8 @@ All scripts are in `tools/`, use only the Python standard library and are starte
 
 | Tool | Writes | What it does |
 |---|---|---|
+| `audit.py` | `reports/` next to the page | `start` runs `diff_inventory.py`, `inventory.py`, `check_versions.py`, `count_usage.py` and `count_mcp_usage.py`, stores their outputs and prints one line per tool. |
+| `decide.py` | the page, `reports/audit-report.md`, the decision table in `notes.md` (ZIP copy: `CLAUDE.md`) | Records one decision (`keep`, `remove`, `disable`) in all three places; restores everything if the page does not pass the check. Never changes an installed customization. |
 | `inventory.py` | the TSV file you name (optional) | Lists local and desktop-app plugins, claude.ai skills, your own skills and agents, and the MCP servers that plugins ship, with description size and hooks. Connectors and other MCP servers are not on disk; Claude collects them from the session. |
 | `check_desktop_plugin.py` | nothing | Checks whether a desktop plugin or claude.ai skill (skills-plugin folder) is still installed. Answers "Unknown" if a plugin list cannot be read. |
 | `count_usage.py` | nothing | Counts skill, command (each once) and agent calls in your session transcripts (names and numbers only). |

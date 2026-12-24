@@ -51,19 +51,17 @@ The desktop-app data folder:
 
 ZIP copy only (the plugin is updated with `claude plugin update`): optionally, before an audit, ask whether a newer version of this project exists: `python3 -I tools/update.py check` (read-only; the only tool that uses the network). Apply an update only on your request (`update.py apply`, with its own confirmation and backup); never in the middle of an audit.
 
-Start with what changed:
+Start with one command (Claude adds `--session <id>` with the id of the running session if it is known):
 
 ```text
-python3 -I tools/diff_inventory.py
+python3 -I tools/audit.py start
 ```
 
-It compares what is installed now with the page `audit-overview.html` and lists, per kind, what is **new**, what is **gone**, what changed its **status** and which **token estimates** differ (at least 20 percent and 50 tokens; `--threshold` changes the percentage). A token difference can simply come from a different way of measuring. On an empty page everything is reported as new. Exit code 1 means changes were found. Nothing is written. Then take the inventory:
+It runs five tools one after the other, prints one line per tool and stores the full outputs in `reports/`: `diff.txt`, `inventory.tsv` and `inventory.txt`, `versions.txt`, `usage.txt`, `mcp_usage.txt`. If one tool fails, the others still run and the exit code is 1; the reason is in its output file. Each tool can also be started on its own.
 
-```text
-python3 -I tools/inventory.py reports/inventory.tsv
-```
+**Changes (`diff.txt`, from `diff_inventory.py`).** The tool compares what is installed now with the page `audit-overview.html` and lists, per kind, what is **new**, what is **gone**, what changed its **status** and which **token estimates** differ (at least 20 percent and 50 tokens; `--threshold` changes the percentage). A token difference can simply come from a different way of measuring. On an empty page everything is reported as new.
 
-Lists every source with the number of skills, description characters (about the permanent context), hooks and MCP servers. Tokens per session are the description characters divided by 3.7 (an approximation). Also check: broken symlinks under `~/.claude/skills/`, `settings.json` and `settings.local.json` (permissions, hooks), marketplaces in `known_marketplaces.json`.
+**Inventory (`inventory.tsv`, from `inventory.py`).** Lists every source with the number of skills, description characters (about the permanent context), hooks and MCP servers. Tokens per session are the description characters divided by 3.7 (an approximation). Also check: broken symlinks under `~/.claude/skills/`, `settings.json` and `settings.local.json` (permissions, hooks), marketplaces in `known_marketplaces.json`.
 
 For MCP servers and connectors, read the sources in the table above. claude.ai connectors are not on disk: their tools and instructions are visible only to the running session, so Claude writes them down from the session. The app tool `session_connectors_status` (if available) gives the binding state of all MCP servers of the session.
 
@@ -73,7 +71,7 @@ For MCP servers and connectors, read the sources in the table above. claude.ai c
 |---|---|---|---|
 | **A Security (third party)** | mid | Every third-party and own package, file by file: hooks, network, data access, `eval`/base64, destructive commands, prompt injection, aggressive triggers. Risk level per package with file:line, "proven" vs "assumption" | `reports/A_security.md` |
 | **B Pattern scan (official plugins)** | small | Tabulate hooks and MCP servers of all plugins, grep scripts for network, exec and secret patterns, list outdated cache versions | `reports/B_pattern_scan.md` |
-| **C Usage** | small | `tools/count_usage.py` (and `tools/count_mcp_usage.py`) over all transcripts: skill calls, slash commands, agent types, MCP servers. Names and numbers only, no contents | `reports/C_usage.md` |
+| **C Usage** | small | Reads `reports/usage.txt` and `reports/mcp_usage.txt` (written in phase 1) and assigns the counts to the customizations: skill calls, slash commands, agent types, MCP servers. Names and numbers only, no contents | `reports/C_usage.md` |
 | **D Redundancy and usefulness** | mid | Description length per plugin (ballast), overlaps, fit to your work, recommendation Keep / Disable / Remove | `reports/D_redundancy.md` |
 | **L Versions** | small | Version check of desktop plugins, claude.ai skills and own skills, plus whatever `check_versions.py` reports as unknown (see below) | `reports/L_versions.md` |
 
@@ -87,7 +85,7 @@ python3 -I tools/mcp_cost.py <file> --write
 
 (Put the file before `--write`.) Measured: **permanent** = loaded MCP tools + MCP server instructions; **deferred** = tools loaded only on demand, reported separately; per server the number of tools and the total tokens of all its tools. The per-server totals cannot be split into loaded and deferred. The result goes to `data-tokens.mcp` (MCP line of the token card) and to `context_tokens` of each matching MCP entry. Without `--write` the tool only prints.
 
-**Version check.** Run `python3 -I tools/check_versions.py` first (add `--json` for machine-readable output). It covers **local plugins** offline: it compares the installed version or commit with the local marketplace copy that the app keeps (version field if there is one, else the latest commit that touched the plugin folder) and answers "up to date", "newer available" or "unknown" with the reason. It fetches nothing, so "latest" means latest in the local copy. **Agent L** (runs in parallel) covers what the tool cannot: desktop plugins, claude.ai skills, own skills, MCP servers, and local plugins reported as "unknown". Where versions come from:
+**Version check.** `reports/versions.txt` from phase 1 holds the output of `check_versions.py` (`--json` gives machine-readable output). It covers **local plugins** offline: it compares the installed version or commit with the local marketplace copy that the app keeps (version field if there is one, else the latest commit that touched the plugin folder) and answers "up to date", "newer available" or "unknown" with the reason. It fetches nothing, so "latest" means latest in the local copy. **Agent L** (runs in parallel) covers what the tool cannot: desktop plugins, claude.ai skills, own skills, MCP servers, and local plugins reported as "unknown". Where versions come from:
 
 | Kind | Installed | Newest |
 |---|---|---|
@@ -107,11 +105,13 @@ One running report, `reports/audit-report.md` (no date in the file name). Each a
 1. Where the customizations live
 2. Security assessment
 3. Usefulness and redundancy (3a keep, 3b optional, 3c disable, 3d remove, 3e tidy up, 3f broken)
-4. Suggested order, and 4a changes made
+4. Suggested order, and 4a "Changes made"
 5. Method and limits
 6. MCP servers and connectors
 7. New desktop plugins (if any)
 8. New versions (table: customization, installed, new, what changes, check result, recommendation "update" / "wait" / "do not update")
+
+Every new section gets the heading "Changes made" (for example `### 4a Changes made`), also when it is still empty, and it stays English in a German report: `tools/decide.py` adds its lines to the last section with these words in the heading.
 
 Claude checks samples itself before claiming anything (does the path exist, is the binary missing).
 
@@ -134,12 +134,15 @@ One package at a time using [explanation-template.md](explanation-template.md). 
 
 ### Phase 7: Documentation
 
-After every change:
+After every decision, one command:
 
-1. Update the matching data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)).
-2. Run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`.
-3. Add a line to the section "Changes made" in `reports/audit-report.md`.
-4. Update the decisions and status in `notes.md` (ZIP copy: `CLAUDE.md`).
+```text
+python3 -I tools/decide.py <name> keep|remove|disable --reason "<reason>" [--reason-de "<reason>"]
+```
+
+It changes the row on the page, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in `reports/audit-report.md` and updates the table "Decisions (kept deliberately)" in `notes.md` (ZIP copy: `CLAUDE.md`). If something does not fit, it writes nothing and says why. It changes only the documentation, never an installed customization: for `remove` and `disable` make the change first (phase 6), check it, then record it. Update the measured token values by hand.
+
+Other changes (new entries, updates, corrections): edit the data block in `audit-overview.html` (see [overview-structure.md](overview-structure.md)), run `python3 -I tools/build_overview.py`, then `python3 -I tools/check_overview.py`, and add the line to the report. The status and open items are kept in `notes.md` (ZIP copy: `CLAUDE.md`).
 
 When the numbers of the page are final, store the snapshot for the history: `python3 -I tools/history.py snapshot` (`--note TEXT` adds a remark, `--replace` overwrites a snapshot of the same date, `list` shows all). Two or more snapshots make the token card show a timeline.
 

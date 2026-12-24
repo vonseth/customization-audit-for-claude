@@ -38,7 +38,7 @@ Result: <workdir>/B_pattern_scan.md (facts only, no judgement)
 
 ```text
 Task: Count how often each customization was used.
-Run: python3 -I tools/count_usage.py   and   python3 -I tools/count_mcp_usage.py [current_session_id]
+Basis: <workdir>/usage.txt and <workdir>/mcp_usage.txt (written by tools/audit.py start; do not count again).
 Report only names and numbers (skill calls, slash commands, agent types, MCP servers, period covered),
 never the contents of transcripts. Note which sources were missing.
 Result: <workdir>/C_usage.md

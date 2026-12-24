@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.6.0 – 2026-12-24
+
+Less manual work: an audit starts with one command, and a decision is recorded with one command.
+
+### Added
+
+- `audit.py start`: runs `diff_inventory.py`, `inventory.py`, `check_versions.py`, `count_usage.py` and `count_mcp_usage.py`, stores their full outputs in `reports/` next to the page and prints one line per tool. A failing tool does not stop the others.
+- `decide.py <name> keep|remove|disable --reason <text>`: changes the row on the page, takes a removed entry out of its overlap topic, sets the "As of" date, builds and checks the page, adds a line to "Changes made" in the report and updates the table "Decisions (kept deliberately)". All or nothing. It only records and never changes an installed customization.
+- Tests: `test_audit.py`, `test_decide.py`.
+
+### Changed
+
+- The skills, guides, manual and the help on the page name the two commands instead of the single steps. Agent C reads the stored usage counts instead of counting again.
+- The report heading "Changes made" is fixed (also in German reports), because `decide.py` looks for it.
+- `.gitignore`: the outputs of `audit.py start` and `/notes.md`.
+
 ## 1.5.0 – 2026-12-24
 
 The project is now a plugin. ZIP copies still work and update to this version as before; version 2.0.0 will drop the ZIP way.

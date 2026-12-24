@@ -110,7 +110,7 @@ Options:
 
 ## Tools that write data blocks
 
-Besides the build, sample and import tools, two scripts write a data block and rebuild the page (the page is restored if the build fails): `python3 -I tools/history.py snapshot` appends to `data-history`, and `python3 -I tools/mcp_cost.py <file> --write` sets `data-tokens.mcp` and `context_tokens` in `data-mcp`. `tools/diff_inventory.py` and `tools/check_versions.py` only read.
+Besides the build, sample and import tools, three scripts write data blocks and rebuild the page (the page is restored if the build fails): `python3 -I tools/decide.py <name> keep|remove|disable --reason <text>` changes the row of one entry, `data-meta.as_of` and, for a removal, the overlap topic (and also writes the report and the decision table), `python3 -I tools/history.py snapshot` appends to `data-history`, and `python3 -I tools/mcp_cost.py <file> --write` sets `data-tokens.mcp` and `context_tokens` in `data-mcp`. `tools/diff_inventory.py` and `tools/check_versions.py` only read.
 
 ## Moving existing data in
 

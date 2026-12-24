@@ -109,7 +109,7 @@ Run the audit following docs/review-guide.md.
 
 ## 7. What happens next
 
-- Claude first shows what changed since the last audit (`python3 -I tools/diff_inventory.py`; on your first audit everything counts as new), takes an inventory of what is installed and runs read-only checks (security, usage, overlaps, new versions), often with several helper agents in parallel. Versions of local plugins are checked offline with `tools/check_versions.py`.
+- Claude first runs `python3 -I tools/audit.py start`: what changed since the last audit (on your first audit everything counts as new), an inventory of what is installed, the versions and the usage counts. Then it runs read-only checks (security, usage, overlaps, new versions), often with several helper agents in parallel. Versions of local plugins are checked offline with `tools/check_versions.py`.
 - If you want to know what your MCP servers cost, Claude asks you to run `/context` in a new Claude Code session, expand "MCP tools" and paste the text; Claude then measures it with `tools/mcp_cost.py`. Claude never runs `/context` itself.
 - It consolidates the findings in a report (`reports/audit-report.md`) and fills the overview page.
 - Then it goes through the customizations **one at a time**, in a fixed structure (see [explanation-template.md](explanation-template.md)), and waits for your decision after each one.

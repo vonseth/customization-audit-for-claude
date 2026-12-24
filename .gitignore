@@ -3,5 +3,13 @@ __pycache__/
 *.pyc
 # raw inventory output of tools/inventory.py; the reports themselves stay tracked
 reports/*.tsv
+# raw outputs of tools/audit.py start
+/reports/diff.txt
+/reports/inventory.txt
+/reports/versions.txt
+/reports/usage.txt
+/reports/mcp_usage.txt
+# personal decisions, written by tools/decide.py
+/notes.md
 # backup pointer written by tools/update.py
 .update-state.json
