@@ -22,6 +22,7 @@ import re
 import subprocess
 import sys
 
+sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLE = os.path.join(HERE, "..", "examples", "sample-data.json")
 BUILDER = os.path.join(HERE, "build_overview.py")

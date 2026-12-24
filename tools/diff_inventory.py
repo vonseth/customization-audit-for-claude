@@ -48,6 +48,7 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True  # leave no __pycache__ folders behind
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PAGE = os.path.join(HERE, "..", "audit-overview.html")
 MIN_TOKENS = 50

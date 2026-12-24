@@ -1,0 +1,37 @@
+# Runs every test and the self-test on macOS, Windows and Linux. Read-only, no secrets.
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, python: "3.9"}   # oldest supported version
+          - {os: windows-latest, python: "3.9"}
+          - {os: ubuntu-latest, python: "3.x"}  # newest version
+          - {os: windows-latest, python: "3.x"}
+          - {os: macos-latest, python: "3.x"}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Tests and self-test
+        shell: bash
+        run: |
+          s=0
+          for f in tests/test_*.py tools/selftest.py; do
+            echo "== $f"
+            python -I "$f" || { echo "::error file=$f::failed"; s=1; }
+          done
+          exit $s

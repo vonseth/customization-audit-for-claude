@@ -133,7 +133,7 @@ The tools only read local files. The plugin writes your data to `~/.claude/custo
 | `assets/` | Stylesheet and fonts of the overview page |
 | `examples/` | Fictional sample data |
 | `tests/` | Tests for the tools, see "Running the tests" below |
-| `.github/` | GitHub settings (funding link); not part of the release ZIP |
+| `.github/` | GitHub settings (funding link, automatic test run); not part of the release ZIP |
 | `reports/` | Your audit report and sub-agent reports (filled during your audits) |
 | `DESIGN.md` | Design basis of the overview page |
 | `VERSION` | Installed version of the project (read by `update.py` and `backup.py`) |
@@ -166,12 +166,13 @@ All scripts are in `tools/`, use only the Python standard library and are starte
 
 ### Running the tests
 
-The tests are in `tests/`. Run each file on its own, or all of them in one line, then the self-test:
+The tests are in `tests/`. Run each file on its own, or all of them and the self-test in one line:
 
 ```text
-for f in tests/test_*.py; do python3 -I "$f" || break; done
-python3 -I tools/selftest.py
+s=0; for f in tests/test_*.py tools/selftest.py; do python3 -I "$f" || s=1; done; (exit $s)
 ```
+
+This line is for macOS and Linux. It runs all of them and ends with exit code 1 if one failed.
 
 The tests and the self-test work in a temporary fake home folder and never touch your real `~/.claude`.
 

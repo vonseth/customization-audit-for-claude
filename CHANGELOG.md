@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.6.1 – 2026-12-24
+
+### Added
+
+- Tests for the four scripts that had none of their own: `test_build_overview.py`, `test_check_overview.py`, `test_inventory.py`, `test_sample_data.py`.
+- `.github/workflows/tests.yml`: runs all tests and the self-test on macOS, Windows and Linux at every push and pull request (Python 3.9 and the newest version, read-only, no secrets).
+- `.gitattributes`: text files are always checked out with LF line endings.
+
+### Fixed
+
+- The tools left `__pycache__` folders in `tools/` with every Python except Apple's; now none of them does. Checked with Python 3.9 and 3.12 on macOS.
+- The test command in the README ended without an error when a test had failed.
+- `test_backup.py` used a function that does not exist on Windows.
+
 ## 1.6.0 – 2026-12-24
 
 Less manual work: an audit starts with one command, and a decision is recorded with one command.

@@ -137,7 +137,7 @@ assert rc == 1 and "backups folder" in err  # symlink to the backups folder is c
 link.unlink()
 
 # 1b. failed copy removes only its own unfinished folder
-if os.geteuid() != 0:
+if os.name == "posix" and os.geteuid() != 0:
     broken = HOME / "broken"
     broken.mkdir()
     (broken / "ok.txt").write_text("ok")

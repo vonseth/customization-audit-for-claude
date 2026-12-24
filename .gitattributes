@@ -1,2 +1,4 @@
 .github export-ignore
 .gitattributes export-ignore
+* text=auto eol=lf
+*.woff2 binary
