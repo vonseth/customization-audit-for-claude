@@ -14,6 +14,6 @@ This skill writes nothing: no file, no build, no `setup_data.py` without `--wher
 4. Show the date, its age in days, and the result of `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/diff_inventory.py" "<data>/audit-overview.html"`. Exit code 1 means "changes found", not an error; 2 is an error.
 5. Open items, both sources shown separately (say "none" for an empty one):
    - on the page: the block `data-open-items` (`sed -n '/id="data-open-items"/,/<\/script>/p' "<data>/audit-overview.html"`);
-   - in the notes: the section "Status and open items" of `<data>/notes.md`.
+   - in the notes: the section "Status and open items" of `<data>/notes.md`. A line `Artifact: <link>` there is not an open item: show it separately as "Published overview" with the link. Without such a line say nothing about it. Do not open or update the artifact.
 
 Keep it short. If there are changes or the audit is several months old, suggest `/customization-audit:audit`; start nothing yourself.

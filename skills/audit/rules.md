@@ -51,5 +51,32 @@ Sub-agents know neither folder nor mapping: write the absolute paths into every 
 12. **After an audit** (numbers final, check passed) run `history.py snapshot`.
 13. **Write decisions down immediately** (rule 4), status and open items in `<data>/notes.md`, not only in the chat. Present a customization listed there again only if something changed (new version, new finding, different usage).
 14. **This plugin is updated only with `claude plugin update customization-audit@customization-audit`,** and only on the user's request. Never run `tools/update.py` here, also where a guide mentions it: it belongs to ZIP copies and would replace files inside the plugin folder.
+15. **The overview as a private artifact: only after a question and a yes.** The local page stays the only source; the artifact is a copy of it. The section below is binding.
+
+## The overview as a private artifact (optional)
+
+This needs a tool in the running session that publishes an HTML file as a private artifact on claude.ai (its name differs between environments). **Without such a tool do not ask and do not mention it.**
+
+**When to ask,** at most once per session:
+
+- In an audit: directly after `history.py snapshot` and after `check_overview.py` has passed again. The snapshot is the end of the audit; without one (postponed or stopped) there is no question.
+- In `audit-decide`: after the decisions from the user's message are recorded, and only if `<data>/notes.md` already holds an artifact link.
+
+Ask whether the overview should also be published (or updated) as a private artifact. Without a yes nothing is published. A yes counts for this one time.
+
+**Before the first time** (no link in the notes) show this notice together with the question, translated into the user's language:
+
+> The whole page is then on claude.ai with all its data, also in its source text: your customizations (also removed ones), candidates, organizations, usage, token values, history, recommendations, security notes, open items and your own notes. The artifact is private at first; it can only be shared on claude.ai, by you. Deleting it there leaves the local page untouched. The link to `reports/` leads nowhere in the artifact, because the reports stay on your computer.
+
+**How:**
+
+1. Sample data is never published. If `sample_data.py status` reports sample data, do not ask; if the user asks for it, decline and say why.
+2. Publish `<data>/audit-overview.html` unchanged and completely. Do not shorten it and do not write a page of your own.
+3. The link stands in `<data>/notes.md`, section "Status and open items", as exactly one line `Artifact: <link>`. Add it after the first time.
+4. If the line is there, update that artifact and do not create a second one: read its current state first (version, who can see it), then publish the new version to the same link.
+5. If the artifact is shared, tell the user before the update who can see it, and update only after a yes that was given knowing this.
+6. If it was deleted or cannot be reached, ask whether a new one should be created. After a yes, publish a new one and replace the line; after a no, leave everything as it is.
+7. Never share, unshare or delete the artifact yourself. The user does that on claude.ai.
+8. If publishing fails, say so. The audit is complete all the same.
 
 Everything in `<data>` describes the user's personal setup. Never put it into a public repository.

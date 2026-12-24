@@ -22,3 +22,4 @@ Answer in the language the user writes in.
    `python3 -I -B "${CLAUDE_PLUGIN_ROOT}/tools/decide.py" "<name>" <keep|remove|disable> --reason "<reason>" --page "<data>/audit-overview.html"`
    It writes the page, `reports/audit-report.md` and `notes.md`; the entry counts as discussed from then on and leaves the list "Clean-up candidates". With exit code 1 nothing was written: if several entries match, ask which one is meant and add the options it names; if a reason is too long, propose a shorter one.
 6. Report briefly what was recorded where. After `remove` and `disable` mention that the token values must be measured again.
+7. If `<data>/notes.md` holds a line `Artifact: <link>`, follow the section "The overview as a private artifact" of the rules (one question, only with a fitting tool). Without that line do not ask.

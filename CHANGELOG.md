@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.8.0 – 2026-12-24
+
+### Added
+
+- Optional: the overview as a private artifact on claude.ai. Claude asks once at the end of an audit (and after a decision if such a page already exists), only if the session has a tool for it, and publishes only after a yes. The link is kept in `notes.md`, so that updates go to the same page. The rule is in `skills/audit/rules.md`; no script changed.
+- `audit-status` shows the link as "Published overview".
+
+### Changed
+
+- Statements on privacy and network: the scripts upload nothing; only on request does Claude upload the overview.
+
 ## 1.7.0 – 2026-12-24
 
 ### Added

@@ -166,6 +166,8 @@ When the numbers of the page are final, store the snapshot for the history: `pyt
 
 Before you call an audit finished, run `python3 -I tools/check_overview.py --strict --inventory reports/inventory.tsv` (inventory written with `python3 -I tools/inventory.py reports/inventory.tsv`). If the inventory lists installed items that the page does not show yet, this check fails on purpose until every one of them is recorded. It reports outdated content (missing files, references to removed items, deviating values, too-long fields); update everything it reports. Texts maintained by hand (open items, group notes, documentation table, glossary) should then be read against the actual state by a mid-size agent.
 
+**Optional: the overview as a private artifact.** Directly after `history.py snapshot` and after `check_overview.py` has passed again, Claude asks once whether the overview should also be published (or updated) as a private artifact on claude.ai. It asks only if the session has a tool for this; without a snapshot there is no question, without a yes nothing is published, and sample data is never published. The full rule, with the notice before the first time, is in [skills/audit/rules.md](../skills/audit/rules.md#the-overview-as-a-private-artifact-optional). The link is kept as the line `Artifact: <link>` under "Status and open items" in `notes.md` (ZIP copy: `CLAUDE.md`).
+
 ## Pitfalls worth knowing
 
 - **Never uninstall Claude Code with Homebrew's `--zap`:** it deletes `~/.claude.json` (account, connectors).
