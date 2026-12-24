@@ -105,8 +105,8 @@ You can still use export and import as a backup or to move your data by hand: `p
 | System | Support |
 |---|---|
 | macOS | Full and tested. |
-| Windows | `~/.claude` (your user folder) is scanned. The desktop-app folder is taken from the official documentation but untested. |
-| Linux | `~/.claude` only. Desktop-app data is not scanned. |
+| Windows | `~/.claude` (your user folder) is scanned. The desktop-app folder is taken from the official documentation but untested. The automatic tests run on Windows with invented data. |
+| Linux | `~/.claude` only. Desktop-app data is not scanned. The automatic tests run on Linux with invented data. |
 
 ## Requirements
 
@@ -174,6 +174,8 @@ s=0; for f in tests/test_*.py tools/selftest.py; do python3 -I "$f" || s=1; done
 ```
 
 This line is for macOS and Linux. It runs all of them and ends with exit code 1 if one failed.
+
+On GitHub the same tests run after every push on macOS, Windows and Linux, on Windows and Linux also with Python 3.9 (`.github/workflows/tests.yml`).
 
 The tests and the self-test work in a temporary fake home folder and never touch your real `~/.claude`.
 
